@@ -1,5 +1,7 @@
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_core.prompts import ChatPromptTemplate
+from langgraph.graph import StateGraph, START, END
+from app.rag.state import AgentState
 from app.core.config import get_settings
 from app.rag.vectorstore import get_retriever
 
@@ -54,9 +56,15 @@ prompt = ChatPromptTemplate.from_template("""
 """)
 
 
-def retrieve(question: str):
+def retrieve_kb(state: AgentState):
+    question = state["question"]
+
     retriever = get_retriever()
-    return retriever.invoke(question)
+    documents = retriever.invoke(question)
+
+    return {
+        "kb_docs": documents,
+    }
 
 
 def build_context(documents):
@@ -73,7 +81,36 @@ def build_context(documents):
     return "\n---\n".join(parts)
 
 
-def generate_answer(question: str, documents):
+def extract_citations(documents):
+    citations = []
+    seen = set()
+
+    for document in documents:
+        source = document.metadata.get("source", "Unknown")
+
+        if source not in seen:
+            seen.add(source)
+
+            citations.append(
+                {
+                    "source": source,
+                    "type": "private_kb",
+                }
+            )
+
+    return citations
+
+
+def generate_from_kb(state: AgentState):
+    question = state["question"]
+    documents = state["kb_docs"]
+
+    if not documents:
+        return {
+            "answer": ("No relevant knowledge-base documents " "were retrieved."),
+            "citations": [],
+        }
+
     context = build_context(documents)
 
     messages = prompt.invoke(
@@ -85,39 +122,42 @@ def generate_answer(question: str, documents):
 
     response = llm().invoke(messages)
 
-    return response.content
+    citations = extract_citations(documents)
+
+    return {
+        "answer": response.content,
+        "citations": citations,
+    }
+
+
+def build_graph():
+    graph = StateGraph(AgentState)
+
+    graph.add_node("retrieve_kb", retrieve_kb)
+    graph.add_node("generate_from_kb", generate_from_kb)
+
+    graph.add_edge(START, "retrieve_kb")
+    graph.add_edge("retrieve_kb", "generate_from_kb")
+    graph.add_edge("generate_from_kb", END)
+
+    return graph.compile()
+
+
+graph = build_graph()
 
 
 def ask(question: str):
-    documents = retrieve(question)
+    initial_state = {
+        "question": question,
+        "kb_docs": [],
+        "answer": "",
+        "citations": [],
+    }
 
-    if not documents:
-        return {
-            "question": question,
-            "answer": ("No relevant knowledge-base documents " "were retrieved."),
-            "sources": [],
-        }
-
-    answer = generate_answer(question, documents)
-
-    sources = []
-    seen = set()
-
-    for document in documents:
-        source = document.metadata.get("source", "Unknown")
-
-        if source not in seen:
-            seen.add(source)
-
-            sources.append(
-                {
-                    "source": source,
-                    "type": "private_kb",
-                }
-            )
+    result = graph.invoke(initial_state)
 
     return {
-        "question": question,
-        "answer": answer,
-        "sources": sources,
+        "question": result["question"],
+        "answer": result["answer"],
+        "sources": result["citations"],
     }
