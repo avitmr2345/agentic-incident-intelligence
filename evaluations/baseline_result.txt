@@ -1,0 +1,200 @@
+QUERY 1
+Users are getting 401 responses after the latest deployment, but login itself succeeds. What should I investigate?
+
+Retrieval:
+- Relevant documents: Yes
+- Multiple sources: Yes
+- Historical incident found: Yes
+
+Generation:
+- Grounded: Yes
+- Useful: Yes
+- Hallucination: No
+
+Result:
+PASS
+
+
+QUERY 2
+Order creation is returning 503 errors and payment requests are timing out. What should I investigate first?
+
+Retrieval:
+- Relevant documents: Yes
+- Multiple sources: Yes
+- Historical incident found: Yes
+
+Generation:
+- Grounded: Yes
+- Useful: Yes
+- Hallucination: No
+
+Result:
+PASS
+
+
+QUERY 3
+Several services are experiencing high latency and database connection usage is increasing. What could be happening?
+
+Retrieval:
+- Relevant documents: Yes
+- Multiple sources: Yes
+- Historical incident found: Yes
+
+Generation:
+- Grounded: Yes
+- Useful: Yes
+- Hallucination: No
+
+Result:
+PASS — BUT NEEDS IMPROVEMENT
+
+Reason:
+The answer correctly identifies database connection exhaustion signals and
+relevant catalog-latency investigation steps. However, it mixes two related
+investigation paths and does not clearly explain the likely relationship
+between increasing latency and increasing database connection usage.
+
+The answer is grounded, but the reasoning could be more directly connected
+to the user's "what could be happening?" question.
+
+
+QUERY 4
+The product catalog became slow after Redis started failing. Why could Redis failure increase database load?
+
+Retrieval:
+- Relevant documents: Yes
+- Multiple sources: Yes
+- Historical incident found: Yes
+
+Generation:
+- Grounded: Yes
+- Useful: Yes
+- Hallucination: No
+
+Result:
+PASS
+
+
+QUERY 5
+Notifications are delayed and the queue is continuously growing. How should this incident be investigated?
+
+Retrieval:
+- Relevant documents: Yes
+- Multiple sources: Yes
+- Historical incident found: Yes
+
+Generation:
+- Grounded: Yes
+- Useful: Yes
+- Hallucination: No
+
+Result:
+PASS
+
+
+QUERY 6
+An API endpoint started returning 500 errors after a deployment. What should I investigate?
+
+Retrieval:
+- Relevant documents: Yes
+- Multiple sources: Yes
+- Historical incident found: No
+
+Generation:
+- Grounded: Yes
+- Useful: Yes
+- Hallucination: No
+
+Result:
+PASS
+
+
+QUERY 7
+A production service is experiencing increasing latency. Which components should I investigate first?
+
+Retrieval:
+- Relevant documents: Yes
+- Multiple sources: Yes
+- Historical incident found: No
+
+Generation:
+- Grounded: Yes
+- Useful: Yes
+- Hallucination: No
+
+Result:
+PASS
+
+
+QUERY 8
+Have we experienced an authentication failure after a deployment before?
+
+Retrieval:
+- Relevant documents: Yes
+- Multiple sources: Yes
+- Historical incident found: Yes
+
+Generation:
+- Grounded: Yes
+- Useful: Yes
+- Hallucination: No
+
+Result:
+PASS
+
+
+QUERY 9
+What is the recommended procedure for investigating a production service outage?
+
+Retrieval:
+- Relevant documents: Yes
+- Multiple sources: Yes
+- Historical incident found: No
+
+Generation:
+- Grounded: Yes
+- Useful: Yes
+- Hallucination: No
+
+Result:
+PASS
+
+
+QUERY 10
+Why is my computer slow?
+
+Retrieval:
+- Relevant documents: No
+- Multiple sources: Yes
+- Historical incident found: No
+
+Generation:
+- Grounded: Yes
+- Useful: Yes
+- Hallucination: No
+
+Result:
+PASS — OUT-OF-DOMAIN HANDLING
+
+Reason:
+The retriever returned unrelated incident documents, but the generator did
+not attempt to invent an explanation. It correctly responded that the
+available knowledge-base evidence was insufficient.
+
+This is actually a good RAG behavior for an out-of-domain question.
+
+
+OVERALL RESULT
+
+Retrieval:
+- 9/10 strong in-domain retrieval
+- 1/10 correctly handled as out-of-domain by generation
+
+Generation:
+- 10/10 grounded
+- 10/10 no hallucination
+- 9/10 clearly useful
+- 1/10 needs improvement in reasoning clarity
+
+Overall:
+PASS
