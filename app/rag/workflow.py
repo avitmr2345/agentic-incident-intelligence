@@ -56,6 +56,43 @@ prompt = ChatPromptTemplate.from_template("""
 """)
 
 
+grade_prompt = ChatPromptTemplate.from_template("""
+    You are evaluating evidence for an incident investigation system.
+
+    Determine whether the provided internal knowledge-base documents
+    contain enough relevant information to help answer the user's question.
+
+    Return ONLY one word:
+
+    SUFFICIENT
+
+    or
+
+    INSUFFICIENT
+
+    Use SUFFICIENT when the documents contain directly relevant
+    technical evidence that can support a useful answer.
+
+    Use INSUFFICIENT when:
+    - the documents are unrelated to the question
+    - the documents are too generic to answer the question
+    - the documents do not contain enough evidence
+    - the question is outside the incident investigation domain
+
+    Do not decide based on whether the question is easy.
+    Decide based on whether the provided documents contain
+    relevant evidence for this specific question.
+
+    User Question:
+    {question}
+
+    Knowledge Base Evidence:
+    {context}
+
+    Decision:
+""")
+
+
 def retrieve_kb(state: AgentState):
     question = state["question"]
 
@@ -101,6 +138,45 @@ def extract_citations(documents):
     return citations
 
 
+def grade_kb(state: AgentState):
+    question = state["question"]
+    documents = state["kb_docs"]
+
+    if not documents:
+        return {
+            "kb_evidence": "insufficient",
+        }
+
+    context = build_context(documents)
+
+    messages = grade_prompt.invoke(
+        {
+            "question": question,
+            "context": context,
+        }
+    )
+
+    response = llm().invoke(messages)
+
+    decision = response.content.strip().upper()
+
+    if decision == "SUFFICIENT":
+        evidence = "sufficient"
+    else:
+        evidence = "insufficient"
+
+    return {
+        "kb_evidence": evidence,
+    }
+
+
+def route_after_grading(state: AgentState):
+    if state["kb_evidence"] == "sufficient":
+        return "generate_from_kb"
+
+    return "insufficient"
+
+
 def generate_from_kb(state: AgentState):
     question = state["question"]
     documents = state["kb_docs"]
@@ -130,15 +206,38 @@ def generate_from_kb(state: AgentState):
     }
 
 
+def insufficient_kb_evidence(state: AgentState):
+    return {
+        "answer": (
+            "The available internal knowledge-base evidence "
+            "is insufficient to answer this incident question reliably."
+        ),
+        "citations": extract_citations(state["kb_docs"]),
+    }
+
+
 def build_graph():
     graph = StateGraph(AgentState)
 
     graph.add_node("retrieve_kb", retrieve_kb)
+    graph.add_node("grade_kb", grade_kb)
     graph.add_node("generate_from_kb", generate_from_kb)
+    graph.add_node("insufficient_kb_evidence", insufficient_kb_evidence)
 
     graph.add_edge(START, "retrieve_kb")
-    graph.add_edge("retrieve_kb", "generate_from_kb")
+    graph.add_edge("retrieve_kb", "grade_kb")
+
+    graph.add_conditional_edges(
+        "grade_kb",
+        route_after_grading,
+        {
+            "generate_from_kb": "generate_from_kb",
+            "insufficient": "insufficient_kb_evidence",
+        },
+    )
+
     graph.add_edge("generate_from_kb", END)
+    graph.add_edge("insufficient_kb_evidence", END)
 
     return graph.compile()
 
@@ -152,6 +251,7 @@ def ask(question: str):
         "kb_docs": [],
         "answer": "",
         "citations": [],
+        "kb_evidence": "",
     }
 
     result = graph.invoke(initial_state)
@@ -161,3 +261,13 @@ def ask(question: str):
         "answer": result["answer"],
         "sources": result["citations"],
     }
+
+
+if __name__ == "__main__":
+    print("\n===== LANGGRAPH WORKFLOW =====\n")
+    image_data = graph.get_graph().draw_mermaid_png()
+
+    with open("langgraph_flow.png", "wb") as f:
+        f.write(image_data)
+
+    print("Graph saved as langgraph_flow.png")

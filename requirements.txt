@@ -16,3 +16,4 @@ sentence-transformers
 pypdf
 python-docx
 python-dotenv
+grandalf

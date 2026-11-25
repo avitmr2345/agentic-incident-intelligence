@@ -6,3 +6,4 @@ class AgentState(TypedDict):
     kb_docs: list
     answer: str
     citations: list
+    kb_evidence: str
