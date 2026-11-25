@@ -1,0 +1,176 @@
+
+====================================================================================================
+Known authentication incident
+====================================================================================================
+QUESTION:
+Users are getting 401 responses after the latest deployment, but login itself succeeds. What should I investigate?
+Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights: 100%|##########| 199/199 [00:00<00:00, 2247.02it/s]
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+C:\Programming\GIT\agentic-incident-intelligence\venv\Lib\site-packages\langchain_google_genai\chat_models.py:3982: UserWarning: Model 'gemini-3.5-flash-lite' uses fixed sampling defaults; the sampling parameter(s) temperature will be ignored.
+  request = self._build_request_config(
+
+ANSWER:
+Based on the provided knowledge base, if users are experiencing 401 responses on protected endpoints after a deployment while login succeeds, you should investigate the following steps:
+
+1. Capture the correlation ID.
+2. Verify the login response and token issuance (ensure the token was issued successfully).
+3. Check whether failures began after a deployment or configuration change.
+4. Inspect JWT signing and verification configuration, and compare token signing/verification configurations.
+5. Compare the token issuer and expected issuer, and inspect token expiry.
+6. Check API Gateway authentication handling and forwarding.
+7. Review authentication and gateway logs using the correlation ID.
+
+SOURCES:
+{'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\index\\06_evidence_trace_and_final_kb_validation.md', 'type': 'private_kb'}
+{'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\apis\\02_authentication_api.md', 'type': 'private_kb'}
+{'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\incidents\\01_authentication_401_after_deployment.md', 'type': 'private_kb'}
+{'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\architecture\\03_authentication_architecture.md', 'type': 'private_kb'}
+
+KB EVIDENCE:
+sufficient
+
+====================================================================================================
+Known database issue
+====================================================================================================
+QUESTION:
+Several services are experiencing high latency and database connection usage is increasing. What could be happening?
+
+ANSWER:
+Based on the provided knowledge base, when database connection usage is increasing and services are experiencing high latency, the following could be happening:
+
+1. **Connection Exhaustion**: The application may be unable to obtain database connections. To investigate this, you should inspect:
+   - Connection pool limits
+   - Active connections
+   - Long-running requests
+   - Leaked connections
+   - Sudden traffic increases
+
+2. **Query Latency**: If connections are available but queries are slow, you should investigate:
+   - Expensive queries
+   - Lock contention
+   - Database resource pressure (such as CPU utilization, memory pressure, storage capacity, and lock waits)
+   - Recent schema/index changes
+
+3. **Application Signals & Recent Changes**: You should also review:
+   - Database connection errors, transaction failures, and timeout counts
+   - Recent schema migrations, application deployments, query changes, configuration changes, and traffic increases
+
+SOURCES:
+{'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\incidents\\09_high_latency_database_queries.md', 'type': 'private_kb'}
+{'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\apis\\03_product_catalog_api.md', 'type': 'private_kb'}
+{'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\runbooks\\06_database_incident_runbook.md', 'type': 'private_kb'}
+{'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\incidents\\05_database_connection_exhaustion.md', 'type': 'private_kb'}
+
+KB EVIDENCE:
+sufficient
+
+====================================================================================================
+Redis upgrade
+====================================================================================================
+QUESTION:
+Our Redis version was upgraded recently. Are there known issues with this release?
+
+ANSWER:
+The available internal knowledge-base evidence is insufficient to answer this incident question reliably.
+
+SOURCES:
+{'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\index\\03_incident_to_runbook_and_history_map.md', 'type': 'private_kb'}
+{'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\index\\06_evidence_trace_and_final_kb_validation.md', 'type': 'private_kb'}
+{'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\architecture\\03_authentication_architecture.md', 'type': 'private_kb'}
+{'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\runbooks\\07_redis_cache_incident_runbook.md', 'type': 'private_kb'}
+{'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\incidents\\06_redis_failure_database_load.md', 'type': 'private_kb'}
+
+KB EVIDENCE:
+insufficient
+
+====================================================================================================
+JWT library update
+====================================================================================================
+QUESTION:
+Has the latest JWT library version changed token validation behavior?
+
+ANSWER:
+The available internal knowledge-base evidence is insufficient to answer this incident question reliably.
+
+SOURCES:
+{'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\incidents\\01_authentication_401_after_deployment.md', 'type': 'private_kb'}
+{'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\architecture\\03_authentication_architecture.md', 'type': 'private_kb'}
+{'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\runbooks\\02_authentication_401_incident_runbook.md', 'type': 'private_kb'}
+
+KB EVIDENCE:
+insufficient
+
+====================================================================================================
+Out of domain
+====================================================================================================
+QUESTION:
+Why is my computer slow?
+
+ANSWER:
+The available internal knowledge-base evidence is insufficient to answer this incident question reliably.
+
+SOURCES:
+{'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\apis\\03_product_catalog_api.md', 'type': 'private_kb'}
+{'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\index\\04_query_routing_and_retrieval_guide.md', 'type': 'private_kb'}
+{'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\runbooks\\08_message_broker_incident_runbook.md', 'type': 'private_kb'}
+{'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\runbooks\\10_high_latency_incident_runbook.md', 'type': 'private_kb'}
+{'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\index\\06_evidence_trace_and_final_kb_validation.md', 'type': 'private_kb'}
+
+KB EVIDENCE:
+insufficient
+
+====================================================================================================
+General knowledge
+====================================================================================================
+QUESTION:
+What is the capital of France?
+
+ANSWER:
+The available internal knowledge-base evidence is insufficient to answer this incident question reliably.
+
+SOURCES:
+{'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\architecture\\07_data_storage_and_cache_architecture.md', 'type': 'private_kb'}
+{'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\index\\01_knowledge_base_document_index.md', 'type': 'private_kb'}
+{'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\infrastructure\\08_capacity_scaling_and_performance_operations.md', 'type': 'private_kb'}
+{'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\runbooks\\08_message_broker_incident_runbook.md', 'type': 'private_kb'}
+{'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\incidents\\12_partial_notification_provider_failure.md', 'type': 'private_kb'}
+
+KB EVIDENCE:
+insufficient
+
+====================================================================================================
+Cooking
+====================================================================================================
+QUESTION:
+How do I cook pasta?
+
+ANSWER:
+The available internal knowledge-base evidence is insufficient to answer this incident question reliably.
+
+SOURCES:
+{'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\architecture\\04_order_service_architecture.md', 'type': 'private_kb'}
+{'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\runbooks\\03_order_creation_503_runbook.md', 'type': 'private_kb'}
+{'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\index\\05_document_metadata_and_ingestion_conventions.md', 'type': 'private_kb'}
+{'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\incidents\\02_order_503_payment_timeout.md', 'type': 'private_kb'}
+{'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\index\\04_query_routing_and_retrieval_guide.md', 'type': 'private_kb'}
+
+KB EVIDENCE:
+insufficient
+
+====================================================================================================
+Weather
+====================================================================================================
+QUESTION:
+What is the weather today?
+
+ANSWER:
+The available internal knowledge-base evidence is insufficient to answer this incident question reliably.
+
+SOURCES:
+{'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\index\\04_query_routing_and_retrieval_guide.md', 'type': 'private_kb'}
+{'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\architecture\\07_data_storage_and_cache_architecture.md', 'type': 'private_kb'}
+{'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\index\\03_incident_to_runbook_and_history_map.md', 'type': 'private_kb'}
+{'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\incidents\\12_partial_notification_provider_failure.md', 'type': 'private_kb'}
+
+KB EVIDENCE:
+insufficient

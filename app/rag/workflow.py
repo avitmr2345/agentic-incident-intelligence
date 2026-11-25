@@ -138,6 +138,28 @@ def extract_citations(documents):
     return citations
 
 
+def extract_text(response):
+    content = response.content
+
+    if isinstance(content, str):
+        return content
+
+    if isinstance(content, list):
+        text_parts = []
+
+        for item in content:
+            if isinstance(item, dict):
+                if item.get("type") == "text":
+                    text_parts.append(item.get("text", ""))
+
+            elif isinstance(item, str):
+                text_parts.append(item)
+
+        return " ".join(text_parts)
+
+    return str(content)
+
+
 def grade_kb(state: AgentState):
     question = state["question"]
     documents = state["kb_docs"]
@@ -158,7 +180,7 @@ def grade_kb(state: AgentState):
 
     response = llm().invoke(messages)
 
-    decision = response.content.strip().upper()
+    decision = extract_text(response).strip().upper()
 
     if decision == "SUFFICIENT":
         evidence = "sufficient"
@@ -201,7 +223,7 @@ def generate_from_kb(state: AgentState):
     citations = extract_citations(documents)
 
     return {
-        "answer": response.content,
+        "answer": extract_text(response),
         "citations": citations,
     }
 
@@ -260,6 +282,7 @@ def ask(question: str):
         "question": result["question"],
         "answer": result["answer"],
         "sources": result["citations"],
+        "kb_evidence": result["kb_evidence"],
     }
 
 
