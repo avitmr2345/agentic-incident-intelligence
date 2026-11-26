@@ -1,0 +1,103 @@
+
+====================================================================================================
+Known authentication incident
+====================================================================================================
+QUESTION:
+Users are getting 401 responses after the latest deployment, but login itself succeeds. What should I investigate?
+Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights: 100%|##########| 199/199 [00:00<00:00, 2493.83it/s]
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+C:\Programming\GIT\agentic-incident-intelligence\venv\Lib\site-packages\langchain_google_genai\chat_models.py:3982: UserWarning: Model 'gemini-3.5-flash-lite' uses fixed sampling defaults; the sampling parameter(s) temperature will be ignored.
+  request = self._build_request_config(
+
+REWRITTEN QUERY:
+
+
+RETRY COUNT:
+0
+
+ANSWER:
+Based on the provided internal knowledge base, if users are getting 401 responses after a deployment while login succeeds, you should investigate the following:
+
+1. Capture the correlation ID and review authentication and gateway logs using it.
+2. Verify that the token was issued successfully and check the login response.
+3. Inspect token issuer and expiry, and compare the token issuer with the expected issuer.
+4. Inspect gateway authentication handling and check whether API Gateway is correctly forwarding authentication.
+5. Compare token signing/verification configuration (including JWT signing/verification configuration).
+6. Check whether the issue started after a deployment or configuration change.
+
+SOURCES:
+{'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\index\\06_evidence_trace_and_final_kb_validation.md', 'type': 'private_kb'}
+{'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\apis\\02_authentication_api.md', 'type': 'private_kb'}
+{'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\incidents\\01_authentication_401_after_deployment.md', 'type': 'private_kb'}
+{'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\architecture\\03_authentication_architecture.md', 'type': 'private_kb'}
+
+KB EVIDENCE:
+sufficient
+
+====================================================================================================
+Known database issue
+====================================================================================================
+QUESTION:
+Several services are experiencing high latency and database connection usage is increasing. What could be happening?
+
+REWRITTEN QUERY:
+
+
+RETRY COUNT:
+0
+
+ANSWER:
+Based on the provided knowledge base, when experiencing high latency and increasing database connection usage, you should investigate connection exhaustion and query latency. 
+
+Specifically, for connection exhaustion where the application cannot obtain database connections, inspect:
+- Connection pool limits
+- Active connections
+- Long-running requests
+- Leaked connections
+- Sudden traffic increases
+
+For query latency where connections are available but queries are slow, investigate:
+- Expensive queries
+- Lock contention
+- Database resource pressure
+- Recent schema/index changes
+
+Additionally, for increased product latency, the investigation steps include:
+1. Comparing the cache hit rate
+2. Inspecting Redis latency/errors
+3. Inspecting database query latency
+4. Checking connection pool usage
+5. Inspecting recent catalog changes
+6. Comparing current traffic with the baseline
+
+SOURCES:
+{'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\incidents\\09_high_latency_database_queries.md', 'type': 'private_kb'}
+{'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\apis\\03_product_catalog_api.md', 'type': 'private_kb'}
+{'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\runbooks\\06_database_incident_runbook.md', 'type': 'private_kb'}
+{'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\incidents\\05_database_connection_exhaustion.md', 'type': 'private_kb'}
+
+KB EVIDENCE:
+sufficient
+
+====================================================================================================
+Out of Scope
+====================================================================================================
+QUESTION:
+How to cook noodles in a microwave?
+
+REWRITTEN QUERY:
+How to cook noodles in a microwave?
+
+RETRY COUNT:
+1
+
+ANSWER:
+The available internal knowledge-base evidence is insufficient to answer this incident question reliably.
+
+SOURCES:
+{'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\runbooks\\08_message_broker_incident_runbook.md', 'type': 'private_kb'}
+{'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\architecture\\06_notification_service_architecture.md', 'type': 'private_kb'}
+{'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\architecture\\04_order_service_architecture.md', 'type': 'private_kb'}
+
+KB EVIDENCE:
+insufficient

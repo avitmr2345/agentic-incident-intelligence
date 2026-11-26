@@ -348,6 +348,8 @@ def ask(question: str):
         "answer": result["answer"],
         "sources": result["citations"],
         "kb_evidence": result["kb_evidence"],
+        "rewritten_question": result["rewritten_question"],
+        "retry_count": result["retry_count"],
     }
 
 
