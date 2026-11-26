@@ -7,3 +7,5 @@ class AgentState(TypedDict):
     answer: str
     citations: list
     kb_evidence: str
+    rewritten_question: str
+    retry_count: int

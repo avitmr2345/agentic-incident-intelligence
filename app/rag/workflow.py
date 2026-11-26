@@ -92,12 +92,42 @@ grade_prompt = ChatPromptTemplate.from_template("""
     Decision:
 """)
 
+rewrite_prompt = ChatPromptTemplate.from_template("""
+    You are an incident investigation query-rewriting assistant.
+
+    Rewrite the user's incident question into a clearer,
+    more specific retrieval query for an internal technical
+    knowledge base.
+
+    Preserve the original technical meaning.
+
+    Focus on:
+    - service names
+    - symptoms
+    - HTTP status codes
+    - deployment events
+    - infrastructure components
+    - database or cache behavior
+    - relevant operational terminology
+
+    Do not invent technical facts that are not present
+    in the original question.
+
+    Return ONLY the rewritten query.
+
+    Original Question:
+    {question}
+
+    Rewritten Query:
+""")
+
 
 def retrieve_kb(state: AgentState):
     question = state["question"]
+    query = state.get("rewritten_question") or question
 
     retriever = get_retriever()
-    documents = retriever.invoke(question)
+    documents = retriever.invoke(query)
 
     return {
         "kb_docs": documents,
@@ -192,11 +222,14 @@ def grade_kb(state: AgentState):
     }
 
 
-def route_after_grading(state: AgentState):
+def route_after_grading_with_retry(state: AgentState):
     if state["kb_evidence"] == "sufficient":
-        return "generate_from_kb"
+        return "sufficient"
 
-    return "insufficient"
+    if state["retry_count"] < 1:
+        return "retry_available"
+
+    return "retry_exhausted"
 
 
 def generate_from_kb(state: AgentState):
@@ -205,7 +238,7 @@ def generate_from_kb(state: AgentState):
 
     if not documents:
         return {
-            "answer": ("No relevant knowledge-base documents " "were retrieved."),
+            "answer": ("No relevant knowledge-base documents were retrieved."),
             "citations": [],
         }
 
@@ -238,6 +271,30 @@ def insufficient_kb_evidence(state: AgentState):
     }
 
 
+def rewrite_query(state: AgentState):
+    question = state["question"]
+
+    messages = rewrite_prompt.invoke(
+        {
+            "question": question,
+        }
+    )
+
+    response = llm().invoke(messages)
+
+    rewritten = extract_text(response).strip()
+
+    return {
+        "rewritten_question": rewritten,
+    }
+
+
+def increment_retry(state: AgentState):
+    return {
+        "retry_count": state["retry_count"] + 1,
+    }
+
+
 def build_graph():
     graph = StateGraph(AgentState)
 
@@ -245,18 +302,24 @@ def build_graph():
     graph.add_node("grade_kb", grade_kb)
     graph.add_node("generate_from_kb", generate_from_kb)
     graph.add_node("insufficient_kb_evidence", insufficient_kb_evidence)
+    graph.add_node("rewrite_query", rewrite_query)
+    graph.add_node("increment_retry", increment_retry)
 
     graph.add_edge(START, "retrieve_kb")
     graph.add_edge("retrieve_kb", "grade_kb")
 
     graph.add_conditional_edges(
         "grade_kb",
-        route_after_grading,
+        route_after_grading_with_retry,
         {
-            "generate_from_kb": "generate_from_kb",
-            "insufficient": "insufficient_kb_evidence",
+            "sufficient": "generate_from_kb",
+            "retry_available": "rewrite_query",
+            "retry_exhausted": "insufficient_kb_evidence",
         },
     )
+
+    graph.add_edge("rewrite_query", "increment_retry")
+    graph.add_edge("increment_retry", "retrieve_kb")
 
     graph.add_edge("generate_from_kb", END)
     graph.add_edge("insufficient_kb_evidence", END)
@@ -274,6 +337,8 @@ def ask(question: str):
         "answer": "",
         "citations": [],
         "kb_evidence": "",
+        "rewritten_question": "",
+        "retry_count": 0,
     }
 
     result = graph.invoke(initial_state)
