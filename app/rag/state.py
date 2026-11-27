@@ -10,3 +10,5 @@ class AgentState(TypedDict):
     rewritten_question: str
     retry_count: int
     query_scope: str
+    web_results: list
+    web_evidence: str

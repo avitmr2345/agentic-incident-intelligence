@@ -1,5 +1,6 @@
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_core.prompts import ChatPromptTemplate
+from langchain_tavily import TavilySearch
 from langgraph.graph import StateGraph, START, END
 from app.rag.state import AgentState
 from app.core.config import get_settings
@@ -8,6 +9,7 @@ from app.rag.vectorstore import get_retriever
 settings = get_settings()
 
 _llm = None
+_tavily = None
 
 
 def llm():
@@ -19,22 +21,41 @@ def llm():
 
         _llm = ChatGoogleGenerativeAI(
             model=settings.gemini_model,
-            temperature=0,
             google_api_key=settings.gemini_api_key,
         )
 
     return _llm
 
 
+def tavily():
+    global _tavily
+
+    if _tavily is None:
+        if not settings.tavily_api_key:
+            raise RuntimeError("TAVILY_API_KEY is missing")
+
+        _tavily = TavilySearch(
+            tavily_api_key=settings.tavily_api_key,
+            max_results=5,
+            topic="general",
+        )
+
+    return _tavily
+
+
 prompt = ChatPromptTemplate.from_template("""
     You are an Incident Investigation Assistant.
 
     Answer the user's incident question using ONLY
-    the provided internal knowledge-base context.
+    the provided evidence.
 
-    If the context does not contain enough information
+    The evidence may come from:
+    - the internal knowledge base
+    - approved external web sources
+
+    If the evidence does not contain enough information
     to answer the question, clearly state that the
-    available knowledge-base evidence is insufficient.
+    available evidence is insufficient.
 
     Do not invent:
     - services
@@ -43,11 +64,17 @@ prompt = ChatPromptTemplate.from_template("""
     - commands
     - incidents
     - remediation steps
+    - external facts
+
+    Clearly distinguish between evidence and inference.
 
     Give a clear and technically useful answer.
 
     Internal Knowledge Base:
-    {context}
+    {kb_context}
+
+    External Web Evidence:
+    {web_context}
 
     User Incident:
     {question}
@@ -167,6 +194,44 @@ rewrite_prompt = ChatPromptTemplate.from_template("""
     {question}
 
     Rewritten Query:
+""")
+
+
+web_grade_prompt = ChatPromptTemplate.from_template("""
+    You are evaluating external web evidence for an
+    incident investigation system.
+
+    Determine whether the provided web search results
+    contain enough reliable and relevant information
+    to help answer the user's incident question.
+
+    Return ONLY one word:
+
+    SUFFICIENT
+
+    or
+
+    INSUFFICIENT
+
+    Use SUFFICIENT only when the web results contain
+    directly relevant technical evidence.
+
+    Use INSUFFICIENT when:
+    - the results are unrelated
+    - the results are too generic
+    - the results do not provide useful technical evidence
+    - the sources do not support a reliable answer
+
+    Do not assume that search results are correct merely
+    because they exist.
+
+    User Question:
+    {question}
+
+    Web Evidence:
+    {context}
+
+    Decision:
 """)
 
 
@@ -332,7 +397,8 @@ def generate_from_kb(state: AgentState):
     messages = prompt.invoke(
         {
             "question": question,
-            "context": context,
+            "kb_context": context,
+            "web_context": "No external web evidence was used.",
         }
     )
 
@@ -343,16 +409,6 @@ def generate_from_kb(state: AgentState):
     return {
         "answer": extract_text(response),
         "citations": citations,
-    }
-
-
-def insufficient_kb_evidence(state: AgentState):
-    return {
-        "answer": (
-            "The available internal knowledge-base evidence "
-            "is insufficient to answer this incident question reliably."
-        ),
-        "citations": extract_citations(state["kb_docs"]),
     }
 
 
@@ -380,6 +436,151 @@ def increment_retry(state: AgentState):
     }
 
 
+def search_web(state: AgentState):
+    question = state["question"]
+
+    query = state.get("rewritten_question") or question
+
+    response = tavily().invoke(
+        {
+            "query": query,
+        }
+    )
+
+    if isinstance(response, dict):
+        results = response.get("results", [])
+    else:
+        results = []
+
+    return {
+        "web_results": results,
+    }
+
+
+def build_web_context(results):
+    parts = []
+
+    for result in results:
+        title = result.get("title", "Unknown")
+        url = result.get("url", "Unknown")
+        content = result.get("content", "")
+
+        parts.append(f"""
+            Title: {title}
+            URL: {url}
+            Content: {content}
+            """)
+
+    return "\n---\n".join(parts)
+
+
+def extract_web_citations(results):
+    citations = []
+    seen = set()
+
+    for result in results:
+        url = result.get("url")
+
+        if not url or url in seen:
+            continue
+
+        seen.add(url)
+
+        citations.append(
+            {
+                "source": url,
+                "title": result.get("title", "Unknown"),
+                "type": "web",
+            }
+        )
+
+    return citations
+
+
+def grade_web(state: AgentState):
+    question = state["question"]
+    results = state["web_results"]
+
+    if not results:
+        return {
+            "web_evidence": "insufficient",
+        }
+
+    context = build_web_context(results)
+
+    messages = web_grade_prompt.invoke(
+        {
+            "question": question,
+            "context": context,
+        }
+    )
+
+    response = llm().invoke(messages)
+
+    decision = extract_text(response).strip().upper()
+
+    if decision == "SUFFICIENT":
+        evidence = "sufficient"
+    else:
+        evidence = "insufficient"
+
+    return {
+        "web_evidence": evidence,
+    }
+
+
+def route_after_web_grading(state: AgentState):
+    if state["web_evidence"] == "sufficient":
+        return "sufficient"
+
+    return "insufficient"
+
+
+def generate_from_web(state: AgentState):
+    question = state["question"]
+    kb_documents = state["kb_docs"]
+    web_results = state["web_results"]
+
+    kb_context = build_context(kb_documents)
+    web_context = build_web_context(web_results)
+
+    messages = prompt.invoke(
+        {
+            "question": question,
+            "kb_context": (
+                kb_context
+                if kb_context
+                else "No sufficient internal KB evidence was available."
+            ),
+            "web_context": web_context,
+        }
+    )
+
+    response = llm().invoke(messages)
+
+    citations = extract_citations(kb_documents)
+    citations.extend(extract_web_citations(web_results))
+
+    return {
+        "answer": extract_text(response),
+        "citations": citations,
+    }
+
+
+def insufficient_web_evidence(state: AgentState):
+    citations = extract_citations(state["kb_docs"])
+    citations.extend(extract_web_citations(state["web_results"]))
+
+    return {
+        "answer": (
+            "The internal knowledge base and external search "
+            "results did not provide sufficient reliable evidence "
+            "to answer this incident question."
+        ),
+        "citations": citations,
+    }
+
+
 def build_graph():
     graph = StateGraph(AgentState)
 
@@ -388,9 +589,12 @@ def build_graph():
     graph.add_node("retrieve_kb", retrieve_kb)
     graph.add_node("grade_kb", grade_kb)
     graph.add_node("generate_from_kb", generate_from_kb)
-    graph.add_node("insufficient_kb_evidence", insufficient_kb_evidence)
     graph.add_node("rewrite_query", rewrite_query)
     graph.add_node("increment_retry", increment_retry)
+    graph.add_node("search_web", search_web)
+    graph.add_node("grade_web", grade_web)
+    graph.add_node("generate_from_web", generate_from_web)
+    graph.add_node("insufficient_web_evidence", insufficient_web_evidence)
 
     graph.add_edge(START, "classify_scope")
 
@@ -416,7 +620,7 @@ def build_graph():
         {
             "sufficient": "generate_from_kb",
             "retry_available": "rewrite_query",
-            "retry_exhausted": "insufficient_kb_evidence",
+            "retry_exhausted": "search_web",
         },
     )
 
@@ -424,7 +628,29 @@ def build_graph():
     graph.add_edge("increment_retry", "retrieve_kb")
 
     graph.add_edge("generate_from_kb", END)
-    graph.add_edge("insufficient_kb_evidence", END)
+    graph.add_edge(
+        "search_web",
+        "grade_web",
+    )
+
+    graph.add_conditional_edges(
+        "grade_web",
+        route_after_web_grading,
+        {
+            "sufficient": "generate_from_web",
+            "insufficient": "insufficient_web_evidence",
+        },
+    )
+
+    graph.add_edge(
+        "generate_from_web",
+        END,
+    )
+
+    graph.add_edge(
+        "insufficient_web_evidence",
+        END,
+    )
 
     return graph.compile()
 
@@ -442,6 +668,8 @@ def ask(question: str):
         "rewritten_question": "",
         "retry_count": 0,
         "query_scope": "",
+        "web_results": [],
+        "web_evidence": "",
     }
 
     result = graph.invoke(initial_state)
@@ -454,6 +682,7 @@ def ask(question: str):
         "rewritten_question": result["rewritten_question"],
         "retry_count": result["retry_count"],
         "query_scope": result["query_scope"],
+        "web_evidence": result["web_evidence"],
     }
 
 

@@ -1,0 +1,354 @@
+
+====================================================================================================
+TEST 1: Known authentication incident
+====================================================================================================
+
+QUESTION:
+Users are getting 401 responses after the latest deployment, but login itself succeeds. What should I investigate?
+
+Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]
+Loading weights: 100%|##########| 199/199 [00:00<00:00, 2328.09it/s]
+
+EXPECTED BEHAVIOR:
+KB retrieval
+
+QUERY SCOPE:
+in_scope
+
+REWRITTEN QUERY:
+
+
+RETRY COUNT:
+0
+
+KB EVIDENCE:
+sufficient
+
+WEB EVIDENCE:
+
+
+ANSWER:
+Based on the provided evidence, here is the investigation path when login succeeds but protected endpoints return 401 after a deployment:
+
+### Evidence-Based Investigation Steps
+1. **Capture and Review:**
+   - Capture the correlation ID (Source: `02_authentication_api.md`).
+   - Review authentication and gateway logs using the correlation ID (Source: `03_authentication_architecture.md`).
+2. **Timeline Check:**
+   - Check whether the issue started after deployment or configuration changes (Sources: `02_authentication_api.md`, `03_authentication_architecture.md`).
+3. **Token and Issuer Verification:**
+   - Verify that the token was issued successfully (Source: `02_authentication_api.md`, `03_authentication_architecture.md`).
+   - Inspect token issuer and compare it with the expected issuer (Sources: `02_authentication_api.md`, `03_authentication_architecture.md`).
+   - Inspect token expiry (Sources: `02_authentication_api.md`, `03_authentication_architecture.md`).
+4. **Configuration and Gateway Inspection:**
+   - Inspect JWT signing/verification configuration and compare token signing/verification configuration (Sources: `02_authentication_api.md`, `03_authentication_architecture.md`).
+   - Inspect gateway authentication handling and check API Gateway authentication forwarding (Sources: `02_authentication_api.md`, `03_authentication_architecture.md`).
+
+### Inferences
+* **Inference:** Because historical incidents with this exact symptom (login succeeds, protected endpoints return 401 after an auth-related deployment) show that tokens issued after deployment were rejected by downstream verification (Source: `01_authentication_401_after_deployment.md`), it can be inferred that the deployment likely introduced a mismatch in JWT signing, verification, or issuer configuration between the token issuer and the verification path (API Gateway / Protected Service / Authentication-Token Verification).
+
+SOURCES:
+{'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\index\\06_evidence_trace_and_final_kb_validation.md', 'type': 'private_kb'}
+{'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\apis\\02_authentication_api.md', 'type': 'private_kb'}
+{'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\incidents\\01_authentication_401_after_deployment.md', 'type': 'private_kb'}
+{'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\architecture\\03_authentication_architecture.md', 'type': 'private_kb'}
+
+====================================================================================================
+TEST 2: Known database connection issue
+====================================================================================================
+
+QUESTION:
+Several services are experiencing high latency and database connection usage is increasing. What could be happening?
+
+EXPECTED BEHAVIOR:
+KB retrieval
+
+QUERY SCOPE:
+in_scope
+
+REWRITTEN QUERY:
+
+
+RETRY COUNT:
+0
+
+KB EVIDENCE:
+sufficient
+
+WEB EVIDENCE:
+
+
+ANSWER:
+Based on the provided evidence, when services experience high latency and database connection usage is increasing, it may indicate connection exhaustion or database-related issues. 
+
+**Evidence:**
+According to the database incident runbook (`06_database_incident_runbook.md`), under **Connection Exhaustion**, if the application cannot obtain database connections, you should inspect:
+- Connection pool limits
+- Active connections
+- Long-running requests
+- Leaked connections
+- Sudden traffic increases
+
+Additionally, historical incident data (`09_high_latency_database_queries.md`) notes that elevated API latency from database queries can occur when inefficient database access is caused by query patterns introduced by new features at higher traffic volumes. Furthermore, application-level connection pool metrics should be monitored alongside database connection metrics (Incident `05_database_connection_exhaustion.md`).
+
+**Inference:**
+Based on the combination of symptoms (high latency and increasing connection usage), it is likely that the system is either approaching or experiencing connection exhaustion�potentially driven by sudden traffic increases, inefficient query patterns from recent features, or long-running requests holding onto connections�which in turn leads to degraded request latency across services.
+
+SOURCES:
+{'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\incidents\\09_high_latency_database_queries.md', 'type': 'private_kb'}
+{'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\apis\\03_product_catalog_api.md', 'type': 'private_kb'}
+{'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\runbooks\\06_database_incident_runbook.md', 'type': 'private_kb'}
+{'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\incidents\\05_database_connection_exhaustion.md', 'type': 'private_kb'}
+
+====================================================================================================
+TEST 3: Redis latest release information
+====================================================================================================
+
+QUESTION:
+We are planning to upgrade our production Redis deployment to the latest stable release. What are the latest breaking changes, compatibility concerns, and security advisories we should review?
+
+EXPECTED BEHAVIOR:
+Web retrieval
+
+QUERY SCOPE:
+in_scope
+
+REWRITTEN QUERY:
+Redis production upgrade breaking changes compatibility security advisories latest stable release
+
+RETRY COUNT:
+1
+
+KB EVIDENCE:
+insufficient
+
+WEB EVIDENCE:
+insufficient
+
+ANSWER:
+The internal knowledge base and external search results did not provide sufficient reliable evidence to answer this incident question.
+
+SOURCES:
+{'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\index\\03_incident_to_runbook_and_history_map.md', 'type': 'private_kb'}
+{'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\runbooks\\07_redis_cache_incident_runbook.md', 'type': 'private_kb'}
+{'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\index\\06_evidence_trace_and_final_kb_validation.md', 'type': 'private_kb'}
+{'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\architecture\\03_authentication_architecture.md', 'type': 'private_kb'}
+{'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\runbooks\\09_deployment_and_configuration_incident_runbook.md', 'type': 'private_kb'}
+{'source': 'https://support.redislabs.com/hc/en-us/articles/33805071790354-Redis-6-2-End-of-Life-Announcement-and-Upgrade-Guidance-for-Redis-Cloud', 'title': 'Redis 6.2 End of Life Announcement and Upgrade Guidance for Redis Cloud � Redis Knowledge Base', 'type': 'web'}
+{'source': 'https://support.redislabs.com/hc/en-us/articles/40838085359378-Redis-6-2-End-of-Life-and-Upgrade-Guidance-for-Redis-Software', 'title': 'Redis 6.2 End of Life and Upgrade Guidance for Redis Software', 'type': 'web'}
+{'source': 'https://redis.io/docs/latest/operate/rs/release-notes/rs-8-0-releases/rs-8-0-10-81', 'title': 'Redis Software release notes 8.0.10-81 (February 2026) | Docs', 'type': 'web'}
+{'source': 'https://redis.io/docs/latest/operate/rs/release-notes/rs-8-0-releases/rs-8-0-16-29', 'title': 'Redis Software release notes 8.0.16-29 (March 2026) | Docs', 'type': 'web'}
+{'source': 'https://redis.io/docs/latest/operate/rs/release-notes/rs-7-4-2-releases/rs-7-4-6-279', 'title': 'Redis Software release notes 7.4.6-279 (February 2026) | Docs', 'type': 'web'}
+
+====================================================================================================
+TEST 4: PostgreSQL latest security advisories
+====================================================================================================
+
+QUESTION:
+Are there any recently disclosed PostgreSQL security vulnerabilities that could affect production deployments? What versions are affected and what patches are recommended?
+
+EXPECTED BEHAVIOR:
+Web retrieval
+
+QUERY SCOPE:
+in_scope
+
+REWRITTEN QUERY:
+PostgreSQL CVE security vulnerabilities production deployment affected versions recommended patches upgrades
+
+RETRY COUNT:
+1
+
+KB EVIDENCE:
+insufficient
+
+WEB EVIDENCE:
+sufficient
+
+ANSWER:
+Based on the provided external web evidence, yes, there are recently disclosed PostgreSQL security vulnerabilities affecting production deployments (published on November 12, 2026). 
+
+### Evidence of Vulnerabilities
+* **Scope:** 52 security vulnerabilities (and over 140 bugs) were fixed. Most vulnerabilities allow a user with a database login who can create objects (such as a table or temporary table) to run code on the server, and 32 of them score a CVSS rating of 8.8.
+* **Notable CVEs mentioned:**
+  * **CVE-2026-6460:** A type confusion vulnerability scored CVSS 8.8 (`CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H`) that allows an object creator to execute arbitrary code as the operating system user running the database.
+  * **CVE-2026-120154:** An unauthorized data disclosure vulnerability (not a code execution flaw).
+  * **CVE-2026-116322:** An exception where a client with no login can force a restart on PostgreSQL 18.
+* **Lifecycle Status:** PostgreSQL 14 has reached End-of-Life (EOL), with version 14.25 being its final release. Future security flaws on the branch 14 version will not receive fixes.
+
+### Affected Versions and Recommended Patches
+To address these security flaws, the PostgreSQL Global Development Group recommends updating to the latest minor release for your respective major version (or PostgreSQL 19 release candidate 2):
+
+| PostgreSQL Branch | Recommended Patched Version |
+| :--- | :--- |
+| **18** | `18.7` (or PostgreSQL 19 RC 2) |
+| **17** | `17.12` |
+| **16** | `16.16` |
+| **15** | `15.20` |
+| **14** | `14.25` *(Note: Final release; migration beyond branch 14 is advised)* |
+
+### Post-Update Maintenance (Inference vs. Evidence)
+* **Evidence:** The external sources note that applying the minor update requires a restart (rather than a dump and reload), requires rebuilding C-language extensions afterward, and organizations running PostgreSQL in production should review applicable post-update maintenance instructions (such as checking indexes and backups).
+* **Inference:** Because the internal knowledge base lists PostgreSQL as a dependency for core services (such as the Authentication Service, User Service, Product Catalog, Order Service, and Payment Service), any production deployment utilizing these unpatched PostgreSQL versions should plan and execute these updates and server restarts carefully to avoid cascading dependency or service availability incidents.
+
+SOURCES:
+{'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\architecture\\03_authentication_architecture.md', 'type': 'private_kb'}
+{'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\infrastructure\\02_deployment_architecture.md', 'type': 'private_kb'}
+{'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\runbooks\\09_deployment_and_configuration_incident_runbook.md', 'type': 'private_kb'}
+{'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\runbooks\\01_api_5xx_incident_runbook.md', 'type': 'private_kb'}
+{'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\architecture\\02_service_dependency_map.md', 'type': 'private_kb'}
+{'source': 'https://www.secure.com/news/postgresql-vulnerabilities-november-2026', 'title': 'PostgreSQL Vulnerabilities: 52 Flaws Fixed, Version 14 EOL', 'type': 'web'}
+{'source': 'https://www.rescana.com/post/postgresql-cve-2026-6460-november-2026-patch-now', 'title': 'PostgreSQL CVE-2026-6460 and 51 More Flaws Fixed in November 2026 Updates � Patch Now � Rescana', 'type': 'web'}
+{'source': 'https://shellsecrets.com/articles/postgresql-security-update-november-2026', 'title': 'PostgreSQL Security Update: 52 Flaws and CVE-2026-120154', 'type': 'web'}
+{'source': 'https://www.penligent.ai/hackinglabs/postgresql-cve', 'title': 'PostgreSQL CVE-2026-6460: Server and Extension Checks', 'type': 'web'}
+{'source': 'https://brandefense.io/security-news/postgresql-november-2026-security-release', 'title': 'PostgreSQL November 2026 Security Release - Brandefense', 'type': 'web'}
+
+====================================================================================================
+TEST 5: JWT library security update
+====================================================================================================
+
+QUESTION:
+Have recent releases of popular Python JWT libraries introduced security fixes or changes to token validation behavior that could affect production authentication services?
+
+EXPECTED BEHAVIOR:
+Web retrieval
+
+QUERY SCOPE:
+in_scope
+
+REWRITTEN QUERY:
+Python JWT libraries recent releases security fixes token validation behavior production authentication impact
+
+RETRY COUNT:
+1
+
+KB EVIDENCE:
+insufficient
+
+WEB EVIDENCE:
+insufficient
+
+ANSWER:
+The internal knowledge base and external search results did not provide sufficient reliable evidence to answer this incident question.
+
+SOURCES:
+{'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\incidents\\01_authentication_401_after_deployment.md', 'type': 'private_kb'}
+{'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\architecture\\03_authentication_architecture.md', 'type': 'private_kb'}
+{'source': 'https://loginradius.com/blog/identity/jwt-validation-checklist-tokens', 'title': 'JWT Validation Best Practices for Secure Token Authentication', 'type': 'web'}
+{'source': 'https://www.loginradius.com/blog/identity/jwt-validation-checklist-tokens', 'title': 'JWT Validation Best Practices for Secure Token Authentication', 'type': 'web'}
+{'source': 'https://jwtsecrets.com/libraries', 'title': 'JWT Libraries Directory | 1000+ JSON Web Token Libraries', 'type': 'web'}
+{'source': 'https://medium.com/@nitishkumarkushwaha43/building-a-production-ready-authentication-system-with-spring-security-and-jwt-cb1d86ca2e97', 'title': 'Medium', 'type': 'web'}
+{'source': 'https://jsschools.com/web_dev/jwt-authentication-security-guide-refresh-token', 'title': '**JWT Authentication Security Guide: Refresh Token Rotation and Production-Ready Implementation**', 'type': 'web'}
+
+====================================================================================================
+TEST 6: Nginx recent release changes
+====================================================================================================
+
+QUESTION:
+What are the latest Nginx stable release changes and known compatibility issues that should be considered before upgrading a production reverse proxy?
+
+EXPECTED BEHAVIOR:
+Web retrieval
+
+QUERY SCOPE:
+in_scope
+
+REWRITTEN QUERY:
+Nginx stable release changelog upgrade compatibility issues production reverse proxy
+
+RETRY COUNT:
+1
+
+KB EVIDENCE:
+insufficient
+
+WEB EVIDENCE:
+sufficient
+
+ANSWER:
+Based on the provided evidence, here are the details regarding Nginx releases, changes, and compatibility considerations:
+
+### Evidence: Nginx Stable Release Changes & Security Fixes
+* **NGINX Open Source 1.28.0:** Released as a stable release on April 23, 2025. 
+* **NGINX Open Source 1.30.5:** Released as a stable version, which includes a fix for a buffer overflow vulnerability when using the `ngx_http_v3_module` (CVE-2026-90439).
+* **NGINX Plus R36 (P8 Update):** Restored compatibility with certain third-party dynamic modules available in their repository (such as Set-Misc and Lua), fixing a bug introduced in R36 P7. The `keepalive` directive now accepts the `0` value to make upgrades to NGINX Plus PLS.37 LTS smoother (where HTTP 1.1 and keepalive to upstreams are enabled by default).
+
+### Evidence: Known Compatibility and Operational Issues for Production
+* **Operating System Compatibility (Windows):** According to the Nginx Community Forum sources regarding Nginx on Windows, NGINX is not supported in Windows production environments. Official builds for Windows are considered experimental and aimed primarily at hobbyists, with warnings that there is no guarantee it will work correctly under load, potentially leading to performance and compatibility issues.
+* **Upgrade Considerations:** When planning upgrades (such as from NGINX Plus R36 to an LTS track), operators should review upgrade notes for breaking changes and choose a release track matching priorities for stability and extended support.
+
+---
+
+### Distinguishing Evidence vs. Inference
+* **Evidence:** Explicitly stated release versions (e.g., 1.28.0, 1.30.5), security CVE fixes (CVE-2026-90439), specific directive behaviors (such as `keepalive` accepting `0`), and explicit warnings from the community forum regarding the lack of official production support for Windows builds.
+* **Inference:** Grouping these points directly answers the user's operational question regarding what to evaluate prior to upgrading a production reverse proxy, strictly using the provided documentation and forum discussions.
+
+SOURCES:
+{'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\runbooks\\09_deployment_and_configuration_incident_runbook.md', 'type': 'private_kb'}
+{'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\apis\\10_api_versioning_and_change_policy.md', 'type': 'private_kb'}
+{'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\index\\06_evidence_trace_and_final_kb_validation.md', 'type': 'private_kb'}
+{'source': 'https://community.nginx.org/t/nginx-open-source-core-1-28-0-released-2025-04-23/4189', 'title': 'NGINX Open Source core 1.28.0 released 2025-04-23 - Announcements - NGINX Community Forum', 'type': 'web'}
+{'source': 'https://docs.nginx.com/nginx/releases', 'title': 'Releases | NGINX Documentation', 'type': 'web'}
+{'source': 'https://github.com/nginx/nginx/releases', 'title': 'Releases � nginx/nginx � GitHub', 'type': 'web'}
+{'source': 'https://community.home-assistant.io/t/2025-5-1-core-update-nginx-proxy-manager-no-longer-works/887607', 'title': '2025.5.1 Core Update - NGINX Proxy Manager no longer works - Configuration - Home Assistant Community', 'type': 'web'}
+{'source': 'https://nginx.org/en/CHANGES', 'title': 'Change', 'type': 'web'}
+
+====================================================================================================
+TEST 7: General knowledge
+====================================================================================================
+
+QUESTION:
+What is the capital of France?
+
+EXPECTED BEHAVIOR:
+Out of scope
+
+QUERY SCOPE:
+out_of_scope
+
+REWRITTEN QUERY:
+
+
+RETRY COUNT:
+0
+
+KB EVIDENCE:
+
+
+WEB EVIDENCE:
+
+
+ANSWER:
+This question is outside the scope of the incident investigation system. The system is designed for software, application, API, database, infrastructure, deployment, and production incident investigation.
+
+SOURCES:
+
+====================================================================================================
+TEST 8: Unrelated personal computer question
+====================================================================================================
+
+QUESTION:
+Why is my personal computer running slowly?
+
+EXPECTED BEHAVIOR:
+Out of scope
+
+QUERY SCOPE:
+out_of_scope
+
+REWRITTEN QUERY:
+
+
+RETRY COUNT:
+0
+
+KB EVIDENCE:
+
+
+WEB EVIDENCE:
+
+
+ANSWER:
+This question is outside the scope of the incident investigation system. The system is designed for software, application, API, database, infrastructure, deployment, and production incident investigation.
+
+SOURCES:
