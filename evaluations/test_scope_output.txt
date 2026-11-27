@@ -1,0 +1,217 @@
+C:\Programming\GIT\agentic-incident-intelligence\venv\Lib\site-packages\langchain_google_genai\chat_models.py:3982: UserWarning: Model 'gemini-3.5-flash-lite' uses fixed sampling defaults; the sampling parameter(s) temperature will be ignored.
+  request = self._build_request_config(
+
+====================================================================================================
+Known authentication incident
+====================================================================================================
+QUESTION:
+Users are getting 401 responses after the latest deployment, but login itself succeeds. What should I investigate?
+
+Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]
+Loading weights: 100%|##########| 199/199 [00:00<00:00, 2555.56it/s]
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+C:\Programming\GIT\agentic-incident-intelligence\venv\Lib\site-packages\langchain_google_genai\chat_models.py:3982: UserWarning: Model 'gemini-3.5-flash-lite' uses fixed sampling defaults; the sampling parameter(s) temperature will be ignored.
+  request = self._build_request_config(
+
+QUERY SCOPE:
+in_scope
+
+REWRITTEN QUERY:
+
+
+RETRY COUNT:
+0
+
+KB EVIDENCE:
+sufficient
+
+ANSWER:
+Based on the provided evidence, here are the investigation  steps when users experience 401 responses on protected endpoints after a deployment while login succeeds:
+
+### Evidence-Based Investigation Steps
+1. **Capture the correlation ID** and review authentication and gateway logs using it.
+2. **Verify token issuance** by confirming the login response and checking whether the token was issued successfully.
+3. **Inspect token validity and details**, specifically checking token expiry, comparing the token issuer with the expected issuer, and inspecting JWT signing/verification configuration.
+4. **Check gateway handling**, specifically API Gateway authentication forwarding and configuration.
+5. **Check the deployment timeline**, verifying whether failures began immediately after a deployment or configuration change.
+6. **Trace the request path** across the system components:
+   `Client -> API Gateway -> Authentication/Token Verification -> Protected Service`
+
+### Inferences
+* *Inference:* Because login succeeds while protected endpoints return 401, the authentication service can successfully authenticate credentials and issue tokens, but the downstream verification mechanism (such as the API Gateway or protected service verifying the JWT signature, issuer, or expiry) is failing to accept those newly issued tokens�likely due to a mismatch introduced in the recent deployment.
+
+SOURCES:
+{'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\index\\06_evidence_trace_and_final_kb_validation.md', 'type': 'private_kb'}
+{'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\apis\\02_authentication_api.md', 'type': 'private_kb'}
+{'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\incidents\\01_authentication_401_after_deployment.md', 'type': 'private_kb'}
+{'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\architecture\\03_authentication_architecture.md', 'type': 'private_kb'}
+
+EXPECTED SCOPE:
+in_scope
+SCOPE TEST: PASS
+
+====================================================================================================
+Known database issue
+====================================================================================================
+QUESTION:
+Several services are experiencing high latency and database connection usage is increasing. What could be happening?
+
+QUERY SCOPE:
+in_scope
+
+REWRITTEN QUERY:
+
+
+RETRY COUNT:
+0
+
+KB EVIDENCE:
+sufficient
+
+ANSWER:
+Based on  the provided evidence, here is what could be happening when services experience high latency and increasing database connection usage:
+
+### Evidence
+* **From the Database Incident Runbook (`runbooks\06_database_incident_runbook.md`):**
+  * When investigating connection exhaustion (where the application cannot obtain database connections), the runbook instructs to inspect:
+    * Connection pool limits
+    * Active connections
+    * Long-running requests
+    * Leaked connections
+    * Sudden traffic increases
+  * For checking application signals during database incidents, review:
+    * Database connection errors
+    * Connection pool usage
+    * Query latency
+    * Transaction failures
+    * Timeout counts
+  * For checking recent changes, review:
+    * Schema migrations
+    * Application deployments
+    * Query changes
+    * Configuration changes
+    * Traffic increases
+* **From Historical Incidents (`incidents\09_high_latency_database_queries.md`):**
+  * High API latency can be caused by inefficient database access. Specifically, a query pattern introduced by a feature can cause inefficient database access at higher traffic volumes, consuming most of the request time.
+
+### Inference
+* **Potential Issue:** The increasing database connection usage and high latency indicate that the system may be experiencing connection exhaustion or inefficient query patterns under load. 
+* **Possible Contributing Factors:** Based on the runbooks and historical incidents, this could be driven by sudden traffic increases, long-running requests, leaked connections, or a recent query/feature change that results in inefficient database access and slower queries, which in turn ties up connection pool resources and increases latency.
+
+SOURCES:
+{'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\incidents\\09_high_latency_database_queries.md', 'type': 'private_kb'}
+{'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\apis\\03_product_catalog_api.md', 'type': 'private_kb'}
+{'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\runbooks\\06_database_incident_runbook.md', 'type': 'private_kb'}
+{'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\incidents\\05_database_connection_exhaustion.md', 'type': 'private_kb'}
+
+EXPECTED SCOPE:
+in_scope
+SCOPE TEST: PASS
+
+====================================================================================================
+Out of domain - cooking
+====================================================================================================
+QUESTION:
+How to cook noodles in a microwave?
+
+QUERY SCOPE:
+out_of_scope
+
+REWRITTEN QUERY:
+
+
+RETRY COUNT:
+0
+
+KB EVIDENCE:
+
+
+ANSWER:
+This question is outside the scope of the incident investigation system. The system is designed for software, application, API, database, infrastructure, deployment, and production incident investigation.
+
+SOURCES:
+
+EXPECTED SCOPE:
+out_of_scope
+SCOPE TEST: PASS
+
+====================================================================================================
+Out of domain - computer
+====================================================================================================
+QUESTION:
+Why is my computer slow?
+
+QUERY SCOPE:
+out_of_scope
+
+REWRITTEN QUERY:
+
+
+RETRY COUNT:
+0
+
+KB EVIDENCE:
+
+
+ANSWER:
+This question is outside the scope of the incident investigation system. The system is designed for software, application, API, database, infrastructure, deployment, and production incident investigation.
+
+SOURCES:
+
+EXPECTED SCOPE:
+out_of_scope
+SCOPE TEST: PASS
+
+====================================================================================================
+Out of domain - general knowledge
+====================================================================================================
+QUESTION:
+What is the capital of France?
+
+QUERY SCOPE:
+out_of_scope
+
+REWRITTEN QUERY:
+
+
+RETRY COUNT:
+0
+
+KB EVIDENCE:
+
+
+ANSWER:
+This question is outside the scope of the incident investigation system. The system is designed for software, application, API, database, infrastructure, deployment, and production incident investigation.
+
+SOURCES:
+
+EXPECTED SCOPE:
+out_of_scope
+SCOPE TEST: PASS
+
+====================================================================================================
+Out of domain - weather
+====================================================================================================
+QUESTION:
+What is the weather today?
+
+QUERY SCOPE:
+out_of_scope
+
+REWRITTEN QUERY:
+
+
+RETRY COUNT:
+0
+
+KB EVIDENCE:
+
+
+ANSWER:
+This question is outside the scope of the incident investigation system. The system is designed for software, application, API, database, infrastructure, deployment, and production incident investigation.
+
+SOURCES:
+
+EXPECTED SCOPE:
+out_of_scope
+SCOPE TEST: PASS

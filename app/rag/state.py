@@ -9,3 +9,4 @@ class AgentState(TypedDict):
     kb_evidence: str
     rewritten_question: str
     retry_count: int
+    query_scope: str

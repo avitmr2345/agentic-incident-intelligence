@@ -56,6 +56,53 @@ prompt = ChatPromptTemplate.from_template("""
 """)
 
 
+scope_prompt = ChatPromptTemplate.from_template("""
+    You are the scope classifier for an internal
+    incident investigation assistant.
+
+    Determine whether the user's question is related
+    to investigating, diagnosing, troubleshooting,
+    or resolving a software engineering, application,
+    API, database, infrastructure, deployment,
+    monitoring, reliability, or production incident.
+
+    Return ONLY one word:
+
+    IN_SCOPE
+
+    or
+
+    OUT_OF_SCOPE
+
+    Examples of IN_SCOPE:
+    - API returning 401 errors after deployment
+    - Database connections are increasing
+    - Production latency suddenly increased
+    - Redis failures are causing slow requests
+    - A deployment caused 500 responses
+    - Message queues are growing unexpectedly
+    - How should I investigate a production outage?
+
+    Examples of OUT_OF_SCOPE:
+    - What is the capital of France?
+    - How do I cook pasta?
+    - What is the weather today?
+    - Why is my personal computer slow?
+    - Write me a poem
+    - Explain a general programming concept unrelated
+      to investigating an incident
+
+    Important:
+    Classify based on the user's question itself.
+    Do not use the knowledge base to make this decision.
+
+    User Question:
+    {question}
+
+    Classification:
+""")
+
+
 grade_prompt = ChatPromptTemplate.from_template("""
     You are evaluating evidence for an incident investigation system.
 
@@ -91,6 +138,7 @@ grade_prompt = ChatPromptTemplate.from_template("""
 
     Decision:
 """)
+
 
 rewrite_prompt = ChatPromptTemplate.from_template("""
     You are an incident investigation query-rewriting assistant.
@@ -188,6 +236,43 @@ def extract_text(response):
         return " ".join(text_parts)
 
     return str(content)
+
+
+def classify_scope(state: AgentState):
+    question = state["question"]
+
+    messages = scope_prompt.invoke(
+        {
+            "question": question,
+        }
+    )
+
+    response = llm().invoke(messages)
+
+    decision = extract_text(response).strip().upper()
+
+    if decision == "IN_SCOPE":
+        scope = "in_scope"
+    else:
+        scope = "out_of_scope"
+
+    return {
+        "query_scope": scope,
+    }
+
+
+def route_after_scope(state: AgentState):
+    if state["query_scope"] == "in_scope":
+        return "in_scope"
+
+    return "out_of_scope"
+
+
+def out_of_scope_response(state: AgentState):
+    return {
+        "answer": "This question is outside the scope of the incident investigation system. The system is designed for software, application, API, database, infrastructure, deployment, and production incident investigation.",
+        "citations": [],
+    }
 
 
 def grade_kb(state: AgentState):
@@ -298,6 +383,8 @@ def increment_retry(state: AgentState):
 def build_graph():
     graph = StateGraph(AgentState)
 
+    graph.add_node("classify_scope", classify_scope)
+    graph.add_node("out_of_scope_response", out_of_scope_response)
     graph.add_node("retrieve_kb", retrieve_kb)
     graph.add_node("grade_kb", grade_kb)
     graph.add_node("generate_from_kb", generate_from_kb)
@@ -305,7 +392,22 @@ def build_graph():
     graph.add_node("rewrite_query", rewrite_query)
     graph.add_node("increment_retry", increment_retry)
 
-    graph.add_edge(START, "retrieve_kb")
+    graph.add_edge(START, "classify_scope")
+
+    graph.add_conditional_edges(
+        "classify_scope",
+        route_after_scope,
+        {
+            "in_scope": "retrieve_kb",
+            "out_of_scope": "out_of_scope_response",
+        },
+    )
+
+    graph.add_edge(
+        "out_of_scope_response",
+        END,
+    )
+
     graph.add_edge("retrieve_kb", "grade_kb")
 
     graph.add_conditional_edges(
@@ -339,6 +441,7 @@ def ask(question: str):
         "kb_evidence": "",
         "rewritten_question": "",
         "retry_count": 0,
+        "query_scope": "",
     }
 
     result = graph.invoke(initial_state)
@@ -350,6 +453,7 @@ def ask(question: str):
         "kb_evidence": result["kb_evidence"],
         "rewritten_question": result["rewritten_question"],
         "retry_count": result["retry_count"],
+        "query_scope": result["query_scope"],
     }
 
 
