@@ -111,6 +111,12 @@ def print_result(case, result):
     print(f"Rewritten Query:")
     print(result.get("rewritten_question"))
 
+    print("\nSELECTED PATH:")
+    print(result["selected_path"])
+
+    print("\nEVIDENCE SOURCES:")
+    print(result["evidence_sources"])
+
     print(f"\nCitations:")
     for citation in result.get("citations", []):
         print(f"- {citation}")

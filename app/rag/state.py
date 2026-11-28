@@ -12,3 +12,5 @@ class AgentState(TypedDict):
     query_scope: str
     web_results: list
     web_evidence: str
+    selected_path: str
+    evidence_sources: list

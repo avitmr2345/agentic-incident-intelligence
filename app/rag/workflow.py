@@ -44,32 +44,48 @@ def tavily():
     return _tavily
 
 
-prompt = ChatPromptTemplate.from_template("""
+answer_prompt = ChatPromptTemplate.from_template("""
     You are an Incident Investigation Assistant.
 
-    Answer the user's incident question using ONLY
-    the provided evidence.
+    Answer the user's incident question using ONLY    the provided evidence.
 
-    The evidence may come from:
+    Evidence may come from:
     - the internal knowledge base
     - approved external web sources
 
-    If the evidence does not contain enough information
-    to answer the question, clearly state that the
-    available evidence is insufficient.
+    Your response must contain exactly these sections:
 
-    Do not invent:
-    - services
-    - root causes
-    - configuration values
-    - commands
-    - incidents
-    - remediation steps
-    - external facts
+    Assessment:
+    Give a concise assessment based only on the evidence.
 
-    Clearly distinguish between evidence and inference.
+    Evidence:
+    List the important evidence that supports the assessment.
+    Clearly identify whether each item comes from the internal
+    knowledge base or external web evidence.
 
-    Give a clear and technically useful answer.
+    Recommended Actions:
+    Give practical investigation or remediation actions ONLY when
+    they are supported by the provided evidence.
+
+    If the evidence does not support a specific action, do not invent one.
+
+    Evidence Status:
+    State whether the available evidence is sufficient and whether
+    the answer relied on the internal knowledge base, external web
+    sources, or both.
+
+    Important rules:
+
+    - Do not invent services.
+    - Do not invent root causes.
+    - Do not invent configuration values.
+    - Do not invent commands.
+    - Do not invent incidents.
+    - Do not invent remediation steps.
+    - Do not invent external facts.
+    - Clearly distinguish evidence from inference.
+    - If something is an inference, explicitly label it as an inference.
+    - If evidence is insufficient, clearly say so.
 
     Internal Knowledge Base:
     {kb_context}
@@ -117,8 +133,7 @@ scope_prompt = ChatPromptTemplate.from_template("""
     - What is the weather today?
     - Why is my personal computer slow?
     - Write me a poem
-    - Explain a general programming concept unrelated
-      to investigating an incident
+    - Explain a general programming concept unrelated to investigating an incident
 
     Important:
     Classify based on the user's question itself.
@@ -150,9 +165,9 @@ grade_prompt = ChatPromptTemplate.from_template("""
 
     Use INSUFFICIENT when:
     - the documents are unrelated to the question
-    - the documents are too generic to answer the question
+    - the documents are too generic
     - the documents do not contain enough evidence
-    - the question is outside the incident investigation domain
+    - the evidence cannot support a useful answer
 
     Do not decide based on whether the question is easy.
     Decide based on whether the provided documents contain
@@ -236,16 +251,7 @@ web_grade_prompt = ChatPromptTemplate.from_template("""
 """)
 
 
-def retrieve_kb(state: AgentState):
-    question = state["question"]
-    query = state.get("rewritten_question") or question
-
-    retriever = get_retriever()
-    documents = retriever.invoke(query)
-
-    return {
-        "kb_docs": documents,
-    }
+# ======================== HELPERS ========================
 
 
 def build_context(documents):
@@ -304,6 +310,49 @@ def extract_text(response):
     return str(content)
 
 
+def build_web_context(results):
+    parts = []
+
+    for result in results:
+        title = result.get("title", "Unknown")
+        url = result.get("url", "Unknown")
+        content = result.get("content", "")
+
+        parts.append(f"""
+            Title: {title}
+            URL: {url}
+            Content: {content}
+        """)
+
+    return "\n---\n".join(parts)
+
+
+def extract_web_citations(results):
+    citations = []
+    seen = set()
+
+    for result in results:
+        url = result.get("url")
+
+        if not url or url in seen:
+            continue
+
+        seen.add(url)
+
+        citations.append(
+            {
+                "source": url,
+                "title": result.get("title", "Unknown"),
+                "type": "web",
+            }
+        )
+
+    return citations
+
+
+# ======================== SCOPE CLASSIFICATION ========================
+
+
 def classify_scope(state: AgentState):
     question = state["question"]
 
@@ -336,9 +385,40 @@ def route_after_scope(state: AgentState):
 
 def out_of_scope_response(state: AgentState):
     return {
-        "answer": "This question is outside the scope of the incident investigation system. The system is designed for software, application, API, database, infrastructure, deployment, and production incident investigation.",
+        "answer": (
+            "Assessment:\n"
+            "This question is outside the scope of the incident investigation system.\n\n"
+            "Evidence:\n"
+            "The system is designed for software, application, API, database, infrastructure, deployment, monitoring, reliability, and production incident investigation.\n\n"
+            "Recommended Actions:\n"
+            "Please provide a software or infrastructure incident that requires investigation.\n\n"
+            "Evidence Status:\n"
+            "No incident investigation was performed."
+        ),
         "citations": [],
+        "selected_path": "out_of_scope",
+        "evidence_sources": [],
     }
+
+
+# ======================== INTERNAL KB RETRIEVAL ========================
+
+
+def retrieve_kb(state: AgentState):
+    question = state["question"]
+
+    query = state.get("rewritten_question") or question
+
+    retriever = get_retriever()
+
+    documents = retriever.invoke(query)
+
+    return {
+        "kb_docs": documents,
+    }
+
+
+# ======================== KB EVIDENCE GRADING ========================
 
 
 def grade_kb(state: AgentState):
@@ -383,34 +463,7 @@ def route_after_grading_with_retry(state: AgentState):
     return "retry_exhausted"
 
 
-def generate_from_kb(state: AgentState):
-    question = state["question"]
-    documents = state["kb_docs"]
-
-    if not documents:
-        return {
-            "answer": ("No relevant knowledge-base documents were retrieved."),
-            "citations": [],
-        }
-
-    context = build_context(documents)
-
-    messages = prompt.invoke(
-        {
-            "question": question,
-            "kb_context": context,
-            "web_context": "No external web evidence was used.",
-        }
-    )
-
-    response = llm().invoke(messages)
-
-    citations = extract_citations(documents)
-
-    return {
-        "answer": extract_text(response),
-        "citations": citations,
-    }
+# ======================== QUERY REWRITE ========================
 
 
 def rewrite_query(state: AgentState):
@@ -437,6 +490,55 @@ def increment_retry(state: AgentState):
     }
 
 
+# ======================== KB ANSWER ========================
+
+
+def generate_from_kb(state: AgentState):
+    question = state["question"]
+    documents = state["kb_docs"]
+
+    if not documents:
+        return {
+            "answer": (
+                "Assessment:\n"
+                "No relevant internal knowledge-base documents were retrieved.\n\n"
+                "Evidence:\n"
+                "No usable internal evidence was available.\n\n"
+                "Recommended Actions:\n"
+                "No evidence-based action can be recommended.\n\n"
+                "Evidence Status:\n"
+                "Insufficient internal evidence."
+            ),
+            "citations": [],
+            "selected_path": "kb",
+            "evidence_sources": [],
+        }
+
+    context = build_context(documents)
+
+    messages = answer_prompt.invoke(
+        {
+            "question": question,
+            "kb_context": context,
+            "web_context": "No external web evidence was used.",
+        }
+    )
+
+    response = llm().invoke(messages)
+
+    citations = extract_citations(documents)
+
+    return {
+        "answer": extract_text(response),
+        "citations": citations,
+        "selected_path": "kb",
+        "evidence_sources": ["private_kb"],
+    }
+
+
+# ======================== WEB SEARCH ========================
+
+
 def search_web(state: AgentState):
     question = state["question"]
 
@@ -458,44 +560,7 @@ def search_web(state: AgentState):
     }
 
 
-def build_web_context(results):
-    parts = []
-
-    for result in results:
-        title = result.get("title", "Unknown")
-        url = result.get("url", "Unknown")
-        content = result.get("content", "")
-
-        parts.append(f"""
-            Title: {title}
-            URL: {url}
-            Content: {content}
-            """)
-
-    return "\n---\n".join(parts)
-
-
-def extract_web_citations(results):
-    citations = []
-    seen = set()
-
-    for result in results:
-        url = result.get("url")
-
-        if not url or url in seen:
-            continue
-
-        seen.add(url)
-
-        citations.append(
-            {
-                "source": url,
-                "title": result.get("title", "Unknown"),
-                "type": "web",
-            }
-        )
-
-    return citations
+# ======================== WEB EVIDENCE GRADING ========================
 
 
 def grade_web(state: AgentState):
@@ -537,6 +602,9 @@ def route_after_web_grading(state: AgentState):
     return "insufficient"
 
 
+# ======================== WEB ANSWER ========================
+
+
 def generate_from_web(state: AgentState):
     question = state["question"]
     kb_documents = state["kb_docs"]
@@ -545,7 +613,7 @@ def generate_from_web(state: AgentState):
     kb_context = build_context(kb_documents)
     web_context = build_web_context(web_results)
 
-    messages = prompt.invoke(
+    messages = answer_prompt.invoke(
         {
             "question": question,
             "kb_context": (
@@ -562,10 +630,23 @@ def generate_from_web(state: AgentState):
     citations = extract_citations(kb_documents)
     citations.extend(extract_web_citations(web_results))
 
+    evidence_sources = []
+
+    if kb_documents:
+        evidence_sources.append("private_kb")
+
+    if web_results:
+        evidence_sources.append("web")
+
     return {
         "answer": extract_text(response),
         "citations": citations,
+        "selected_path": "web",
+        "evidence_sources": evidence_sources,
     }
+
+
+# ======================== INSUFFICIENT WEB EVIDENCE ========================
 
 
 def insufficient_web_evidence(state: AgentState):
@@ -574,12 +655,29 @@ def insufficient_web_evidence(state: AgentState):
 
     return {
         "answer": (
-            "The internal knowledge base and external search "
-            "results did not provide sufficient reliable evidence "
-            "to answer this incident question."
+            "Assessment:\n"
+            "The available evidence was insufficient to reliably "
+            "answer this incident question.\n\n"
+            "Evidence:\n"
+            "The internal knowledge base and external search results "
+            "did not provide enough reliable evidence.\n\n"
+            "Recommended Actions:\n"
+            "No specific remediation should be recommended without "
+            "stronger evidence.\n\n"
+            "Evidence Status:\n"
+            "Insufficient evidence after internal retrieval, "
+            "query rewriting, retry, and external search."
         ),
         "citations": citations,
+        "selected_path": "insufficient",
+        "evidence_sources": [
+            "private_kb",
+            "web",
+        ],
     }
+
+
+# ======================== GRAPH ========================
 
 
 def build_graph():
@@ -672,6 +770,8 @@ def ask(question: str):
         "query_scope": "",
         "web_results": [],
         "web_evidence": "",
+        "selected_path": "",
+        "evidence_sources": [],
     }
 
     result = graph.invoke(initial_state)
@@ -679,12 +779,14 @@ def ask(question: str):
     return {
         "question": result["question"],
         "answer": result["answer"],
-        "sources": result["citations"],
+        "citations": result["citations"],
         "kb_evidence": result["kb_evidence"],
         "rewritten_question": result["rewritten_question"],
         "retry_count": result["retry_count"],
         "query_scope": result["query_scope"],
         "web_evidence": result["web_evidence"],
+        "selected_path": result["selected_path"],
+        "evidence_sources": result["evidence_sources"],
     }
 
 

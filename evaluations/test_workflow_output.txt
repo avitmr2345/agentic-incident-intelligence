@@ -11,49 +11,56 @@ TEST: Known authentication incident
 Question:
 Users are getting 401 responses after the latest deployment, but login itself succeeds. What should we investigate?
 
-
-
 Scope:
 in_scope
-
-
 KB Evidence:
 sufficient
-
-
 Web Evidence:
-
-
 
 Retry Count:
 0
-
-
 Rewritten Query:
 
 
+SELECTED PATH:
+kb
 
+EVIDENCE SOURCES:
+['private_kb']
 
 Citations:
-
-
+- {'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\index\\06_evidence_trace_and_final_kb_validation.md', 'type': 'private_kb'}
+- {'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\incidents\\01_authentication_401_after_deployment.md', 'type': 'private_kb'}
+- {'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\apis\\02_authentication_api.md', 'type': 'private_kb'}
+- {'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\architecture\\03_authentication_architecture.md', 'type': 'private_kb'}
 
 Answer:
-Based on the provided evidence, here are the steps you should investigate when users experience 401 responses on protected endpoints after a deployment while login succeeds:
+Assessment:
+Users are successfully logging in, but protected endpoints are returning 401 responses following a deployment. Based on the evidence, this indicates an authentication or token verification issue where tokens issued after deployment are rejected by downstream verification. (Inference: This behavior aligns with historical incidents and documentation where configuration or signing changes during deployment cause verification failures).
 
-### **Evidence-Based Investigation Steps**
-1. **Capture the correlation ID** and review authentication and  gateway logs using it.
-2. **Verify the login response and token issuance** to confirm the token was issued successfully.
-3. **Check whether failures began after a deployment or configuration change.**
-4. **Inspect JWT signing/verification configuration** and compare token signing/verification configuration.
-5. **Compare the token issuer and expected issuer**, as well as check token expiry.
-6. **Check API Gateway authentication handling and forwarding.**
-7. **Inspect the request path:** `Client -> API Gateway -> Authentication/Token Verification -> Protected Service`.
+Evidence:
+- (Internal Knowledge Base) Historical Incident: Authentication 401 Errors After Deployment shows that protected APIs returned HTTP 401 shortly after an authentication-related deployment while login requests continued to succeed.
+- (Internal Knowledge Base) Authentication API and Architecture documentation specify that when login succeeds but protected APIs return 401, investigations should:
+  1. Capture the correlation ID
+  2. Verify the token was issued successfully / check the login response
+  3. Inspect token issuer and expiry / compare token issuer and expected issuer
+  4. Inspect gateway authentication handling / API Gateway authentication forwarding
+  5. Compare token signing/verification configuration (including JWT signing/verification configuration)
+  6. Check whether the issue started after deployment/configuration change
+  7. Review authentication and gateway logs using the correlation ID
 
-### **Inferences**
-* *Inference:* Because the historical incident and knowledge base document this exact symptom ("login works but protected endpoints return 401 after deployment"), it is highly likely that a mismatch in token verification configuration (such as signing keys or token issuers) was introduced during the latest deployment, causing downstream verification to reject tokens issued by the authentication service.
+Recommended Actions:
+- Capture the correlation ID.
+- Verify the login response and token issuance.
+- Check whether failures began after a deployment or configuration change.
+- Inspect JWT signing/verification configuration.
+- Compare the token issuer and expected issuer.
+- Check token expiry.
+- Check API Gateway authentication forwarding.
+- Review authentication and gateway logs using the correlation ID.
 
-
+Evidence Status:
+The available evidence is sufficient. The answer relied exclusively on the internal knowledge base and did not use external web sources.
 
 STATUS: PASS
 
@@ -64,50 +71,51 @@ TEST: Database connection incident
 Question:
 Our order service is returning 503 errors because database connections are timing out. What should we check?
 
-
-
 Scope:
 in_scope
-
-
 KB Evidence:
 sufficient
-
-
 Web Evidence:
 
-
-
 Retry Count:
-0
-
-
+1
 Rewritten Query:
+order service 503 errors database connection timeouts troubleshooting check
 
+SELECTED PATH:
+kb
 
-
+EVIDENCE SOURCES:
+['private_kb']
 
 Citations:
-
-
+- {'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\incidents\\02_order_503_payment_timeout.md', 'type': 'private_kb'}
+- {'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\architecture\\04_order_service_architecture.md', 'type': 'private_kb'}
+- {'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\apis\\09_error_response_and_status_codes.md', 'type': 'private_kb'}
+- {'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\index\\02_service_to_document_relationship_map.md', 'type': 'private_kb'}
 
 Answer:
-Based on the provided internal knowledge base, for order failures (such as those involving database connectivity or timeouts), you should inspect the following investigation signals:
+Assessment:
+Based on the provided evidence, when investigating order failures or 503 errors, engineers should inspect specific investigation signals and not assume the component returning the status code is the root cause (as 503 errors can be caused by downstream dependencies such as Payment Service timeouts). However, the specific claim that database connections are timing out is not directly addressed as the cause of 503 errors in the historical incidents provided (which instead attribute 503 errors to Payment Service timeouts and external provider latency). 
 
-* Order endpoint response codes
-* Order Service logs
-* Database connectivity/errors
-* Product Catalog response latency
-* Payment Service response/error rate
-* Message broker queue depth
-* Recent deployment/configuration changes
-* Correlation ID across services
+Evidence:
+- (Internal Knowledge Base) Order Service Architecture / Investigation Signals: For order failures, inspect order endpoint response codes, Order Service logs, database connectivity/errors, Product Catalog response latency, Payment Service response/error rate, message broker queue depth, recent deployment/configuration changes, and correlation ID across services.
+- (Internal Knowledge Base) Error Response and Status Codes: A 503 Service Unavailable status code indicates the target service or a required dependency is unavailable. The investigation rule states: "Do not conclude that the component returning the status code is necessarily the root cause." (e.g., an Order API 503 may be caused by Order Service -> Payment Service timeout -> external provider latency).
+- (Internal Knowledge Base) Historical Incident (Order Creation 503 Caused by Payment Timeout): Distributed traces showed requests were spending time waiting for Payment Service responses due to an external payment provider experiencing elevated latency.
 
-**Evidence vs. Inference:**
-* **Evidence:** The internal knowledge base explicitly lists "database connectivity/errors" and "Order Service logs" (among others) under "Investigation Signals" for order failures. 
-* **Inference:** Assuming that a specific database query or  a specific timeout threshold is the exact root cause without checking the aforementioned logs, response codes, and connectivity metrics would be an unsupported inference.
+Recommended Actions:
+- Inspect order endpoint response codes.
+- Inspect Order Service logs.
+- Check database connectivity and errors.
+- Inspect Product Catalog response latency.
+- Inspect Payment Service response and error rate.
+- Inspect message broker queue depth.
+- Check for recent deployment or configuration changes.
+- Track correlation IDs across services.
+- *Inference:* Based on the historical incident and investigation rules, use dependency traces to determine if the 503 error is originating from a downstream dependency (such as the Payment Service) rather than database connectivity timeouts.
 
-
+Evidence Status:
+The available evidence is sufficient to answer what should be checked during order failures and 503 errors, but it does not support database connection timeouts as the root cause of the current 503 errors (historical incidents point to payment timeouts). The answer relied entirely on the internal knowledge base. External web sources were not used.
 
 STATUS: PASS
 
@@ -118,53 +126,53 @@ TEST: Redis latest release
 Question:
 We are planning to upgrade our production Redis deployment to the latest stable release. What are the latest breaking changes, compatibility concerns, and security advisories we should review?
 
-
-
 Scope:
 in_scope
-
-
 KB Evidence:
 insufficient
-
-
 Web Evidence:
 sufficient
-
-
 Retry Count:
 1
-
-
 Rewritten Query:
-production Redis deployment upgrade breaking changes compatibility concerns security advisories latest stable release
+Redis production upgrade latest stable release breaking changes compatibility concerns security advisories
 
+SELECTED PATH:
+web
 
+EVIDENCE SOURCES:
+['private_kb', 'web']
 
 Citations:
-
-
+- {'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\index\\03_incident_to_runbook_and_history_map.md', 'type': 'private_kb'}
+- {'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\runbooks\\07_redis_cache_incident_runbook.md', 'type': 'private_kb'}
+- {'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\index\\06_evidence_trace_and_final_kb_validation.md', 'type': 'private_kb'}
+- {'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\runbooks\\09_deployment_and_configuration_incident_runbook.md', 'type': 'private_kb'}
+- {'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\architecture\\03_authentication_architecture.md', 'type': 'private_kb'}
+- {'source': 'https://versionlog.com/redis', 'title': 'Redis Latest Version - Support Lifecycle & EOL', 'type': 'web'}
+- {'source': 'https://www.osseva.io/eol/redis-8-0', 'title': 'Redis 8.0 End of Life: 1 December 2026 and What to Upgrade To', 'type': 'web'}
+- {'source': 'https://redis.io/docs/latest/operate/rc/changelog/version-release-notes/8-0', 'title': 'Redis 8.0 release notes and breaking changes | Docs', 'type': 'web'}
+- {'source': 'https://redis.io/docs/latest/operate/rs/release-notes/rs-8-0-releases', 'title': 'Redis Software release notes 8.0.x | Docs', 'type': 'web'}
+- {'source': 'https://redis.io/docs/latest/operate/rs/release-notes/rs-8-2-releases', 'title': 'Redis Software release notes 8.2.x | Docs', 'type': 'web'}
 
 Answer:
-Based on the provided evidence, here are the security advisories, compatibility concerns, and breaking changes to review:
+Assessment:
+Based on the provided external web evidence, planning an upgrade to the latest stable Redis release involves reviewing version-specific breaking changes, compatibility concerns, and security advisories. Specifically, Redis 8 introduces integrated data types (such as Redis Search, JSON, time series, Bloom filters, cuckoo filters, top-k, count-min sketch, and t-digest) alongside changes to Redis ACL rules that expand or restrict command access (for example, `+@read` allows `FT.SEARCH` and `+@write` allows `JSON.SET`). Additionally, Redis Software 8.2.0 introduces breaking changes regarding local imports, removing support for database imports using the `mount_point` source from Redis Software system directories (including `/opt/redislabs`, `/var/opt/redislabs`, `/etc/opt/redislabs`, and their subdirectories). Furthermore, general compatibility concerns across major versions include potential silent failures or errors from clients configured for current command sets when connecting to older servers, as well as differences in pipeline, cluster, slot migration, failover, replication behavior, and Lua scripting dialects/sandboxes. Security-wise, advisories note vulnerabilities such as CVE-2026-25243 affecting all versions, CVE-2026-23631 affecting versions with Lua scripting, and CVE-2026-23479 affecting Redis 7.2 or newer, which require authenticated clients and have fixes shipped in later patch versions (such as 8.2.6, 8.4.3, and 8.6.3).
 
-### Security Advisories and CVEs
-The external web evidence highlights several recent security advisories and vulnerabilities affecting Redis deployments:
-* **Multiple CVEs (including CVE-2026-23479, CVE-2026-25243, CVE-2026-25588, CVE-2026-25589, CVE-2026-23631):** Addressed in Redis OSS or CE lines. Note that open-source reporting indicates **CVE-2026-25243** is being exploited in the wild.
-* **CVE-2026-72568:** An Out-of-Bounds Read DoS Vulnerability affecting Redis through version 8.8.1 and Redis Cluster deployments exposing the Cluster Bus port.
-* **Specific Build Warnings:** The May 5, 2026 builds (such as 6.2.22, 7.2.14, 7.4.9, 8.2.6, 8.4.3, and 8.6.3) are superseded because two of them (6.2.22 and 7.4.9) have published authenticated Remote Code Execution (RCE) proofs of concept against them. The recommended current fixed core versions to upgrade to (depending on your major line) are **6.2.23, 7.2.15, 7.4.10, 8.2.8, 8.4.5, 8.6.5, or 8.8.1**.
+Evidence:
+- External web evidence: Redis 8 introduces Redis Search, JSON, time series, Bloom filter, cuckoo filter, top-k, count-min sketch, and t-digest data types, bringing changes to ACL rules where `+@read` allows `FT.SEARCH` and `+@write` allows `JSON.SET`.
+- External web evidence: Redis Software version 8.2.0 introduces a breaking change where local imports using the `mount_point` source from Redis Software system directories (including `/opt/redislabs`, `/var/opt/redislabs`, `/etc/opt/redislabs`, and subdirectories) are no longer supported.
+- External web evidence: General compatibility concerns include older versions potentially not supporting newer data types or silent failures/errors for clients configured for current command sets, alongside differences in pipeline, cluster protocol drift (slot migration, failover, replication), and Lua scripting dialects/sandboxes.
+- External web evidence: Security advisories include CVE-2026-25243 (affecting all versions), CVE-2026-23631 (affecting versions with Lua scripting), and CVE-2026-23479 (affecting Redis 7.2 or newer), all requiring an authenticated client and fixed in versions like 8.2.6, 8.4.3, and 8.6.3.
 
-### Compatibility Concerns and Breaking Changes
-* **Database and Module Upgrades:** 
-  * Before upgrading databases from Redis 6.0 to Redis 7.2 (for Redis Software 7.2.4 and 7.4.x clusters), you must review a list of Redis 7.2 breaking changes and update any applications connecting to the database to handle them.
-  * The **RedisGraph module** has reached End-of-Life (EOL), is completely unavailable in RHEL 9, and will block upgrades to RHEL 9 if present in a Redis Software cluster (even if unused).
-* **Upgrade Paths:** 
-  * Redis Software versions 6.2.4 and 6.2.8 do not support direct upgrades beyond version 7.4.x; intermediate upgrades are required (using versions such as 6.2.10, 6.2.12, and 6.2.18).
+Recommended Actions:
+- Review the provided list of breaking changes that affect Redis Cloud/Software and update any applications that connect to the database to handle these changes prior to upgrading.
+- Review breaking changes to ACLs and analyze how extended or restricted categories (such as `+@read` or `+@write`) impact user access.
+- Review cluster protocol, pipeline behavior, and Lua scripting differences between the current and target versions.
+- Review security advisories and ensure the target upgrade version incorporates the necessary security patches (such as 8.2.6, 8.4.3, or 8.6.3).
 
----
-*Distinction note: The security advisories, CVE details, and version upgrade paths are derived strictly from the external web sources, while the internal knowledge base details deployment validation and incident runbooks (though none explicitly outline the specific upgrade breaking changes beyond what is provided in the external software release notes).*
-
-
+Evidence Status:
+The available evidence is sufficient to answer the question regarding breaking changes, compatibility concerns, and security advisories based exclusively on the provided external web sources.
 
 STATUS: PASS
 
@@ -175,59 +183,52 @@ TEST: PostgreSQL security
 Question:
 Are there any recently disclosed PostgreSQL security vulnerabilities that could affect production deployments? What versions are affected and what patches are recommended?
 
-
-
 Scope:
 in_scope
-
-
 KB Evidence:
 insufficient
-
-
 Web Evidence:
 sufficient
-
-
 Retry Count:
 1
-
-
 Rewritten Query:
-PostgreSQL security vulnerabilitiesCVE advisories production impact affected versions patch recommendations
+PostgreSQL security vulnerabilities CVE production deployments affected versions recommended patches
 
+SELECTED PATH:
+web
 
+EVIDENCE SOURCES:
+['private_kb', 'web']
 
 Citations:
-
-
+- {'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\architecture\\03_authentication_architecture.md', 'type': 'private_kb'}
+- {'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\architecture\\02_service_dependency_map.md', 'type': 'private_kb'}
+- {'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\runbooks\\01_api_5xx_incident_runbook.md', 'type': 'private_kb'}
+- {'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\index\\02_service_to_document_relationship_map.md', 'type': 'private_kb'}
+- {'source': 'https://varutra.com/ctp/threatpost/postDetails/PostgreSQL-Issues-Urgent-Patches-for-Critical-Remote-Code-Execution-Vulnerabilities', 'title': 'PostgreSQL Issues Urgent Patches for Critical Remote Code Execution Vulnerabilities', 'type': 'web'}
+- {'source': 'https://www.herodevs.com/blog-posts/postgresql-cve-2026-6460-type-confusion-rce-52-cves', 'title': 'PostgreSQL CVEs Nov 2026: CVE-2026-6460 RCE Leads 52 Fixes', 'type': 'web'}
+- {'source': 'https://security.utoronto.ca/advisories/security-advisory-postgresql-52-vulnerabilities', 'title': 'Security advisory: PostgreSQL: 52 vulnerabilities, including code execution - Information Security at University of Toronto', 'type': 'web'}
+- {'source': 'https://thehackernews.com/2026/11/postgresql-patches-52-flaws-including.html?m=1', 'title': 'PostgreSQL Patches 52 Flaws, Including 22-Year-Old Bug Enabling Authenticated RCE', 'type': 'web'}
+- {'source': 'https://freenode.net/article/postgresql-fixes-52-security-flaws-as-version-14-ends', 'title': 'PostgreSQL fixes 52 security flaws as version 14 ends · freenode', 'type': 'web'}
 
 Answer:
-Based on the provided external web evidence, there are recently disclosed PostgreSQL security vulnerabilities that could affect production deployments.
+Assessment:
+Recently disclosed PostgreSQL security vulnerabilities include a set of 52 vulnerabilities (such as CVE-2026-6460, CVE-2025-8713, CVE-2025-8714, and CVE-2025-8715) involving issues like remote code execution, type confusions, and newline handling in object names. PostgreSQL versions 13 through 18 are affected (including versions 17.6, 16.10, 15.14, 14.19, and 18 Beta 3, as well as general references to versions 13, 14, 15, 16, 17, and 18).
 
-### Evidence of Vulnerabilities
-* **Headline Flaw:** **CVE-2026-6460**, a type-confusion vulnerability scored as High (CVSS 3.1 8.8), which allows an object creator to execute arbitrary code as the operating system user running the database. 
-* **Scope:** A total of **52 security vulnerabilities** (along with over 140 bugs) were fixed in the November 2026 updates. Other high-severity flaws (also rated CVSS 8.8) involve areas such as PL/Perl, PL/Tcl, dblink, logical replication, text search functions, foreign data wrappers, and client tools like `pg_dump`, `pg_restore`, `reindexdb`, and `vacuumdb`.
+Evidence:
+- External web evidence indicates that PostgreSQL issued updates addressing 52 security vulnerabilities, including CVE-2026-6460 (High/CVSS 8.8 RCE), CVE-2025-8713, CVE-2025-8714, and CVE-2025-8715.
+- External web evidence notes affected platforms/versions include PostgreSQL versions 17.6, 16.10, 15.14, 14.19, 18 Beta 3, as well as general mentions of versions 13, 14, 15, 16, 17, and 18.
+- External web evidence states that PostgreSQL 14 reached end of life and version 14.25 is the final community patch for that branch.
 
-### Affected Versions
-* **Vulnerable Versions:** PostgreSQL versions prior to **18.7, 17.12, 16.16, 15.20, and 14.25**.
-* **End-of-Life Status:** PostgreSQL 14 reached end-of-life with the November 12, 2026 release (version 14.25 being its final upstream release). Versions 13 and older are vulnerable and have received no upstream fixes.
+Recommended Actions:
+- Update the server to the matching minor release version: 18.7, 17.12, 16.16, 15.20, or 14.25 (External web evidence).
+- Rebuild or update every C-language extension at the same time as the server (External web evidence).
+- Update client tools such as `pg_dump` and `pg_restore` on every machine that runs them (External web evidence).
+- Work through reindex steps described in the release announcement (External web evidence).
+- For PostgreSQL version 13 and older (which are end-of-life with no fixes), upgrade to a supported version or restrict access to trusted administrators (External web evidence).
 
-### Recommended Patches and Actions
-* **Update / Patch to:**
-  * PostgreSQL **18.7**
-  * PostgreSQL **17.12**
-  * PostgreSQL **16.16**
-  * PostgreSQL **15.20**
-  * PostgreSQL **14.25**
-* **End-of-Life Actions:** For PostgreSQL 14, update to version 14.25 now and plan an upgrade to a supported major version. For version 13 and older (which lack official fixes), upgrade to a supported version or restrict access to trusted administrators. Client tools (such as those running backups/restores like `pg_dump` and `pg_restore`) also need to be updated on every machine where they run.
-
----
-
-### Inferences
-* *Inference:* Given that PostgreSQL is listed as a dependency in the internal knowledge base for core application services (such as the Authentication Service, User Service, Product Catalog Service, Order Service, and Payment Service), any unpatched production deployment running a vulnerable PostgreSQL version could potentially expose these services or the underlying host operating system to arbitrary code execution risks if an attacker has object-creation permissions or interacts  with vulnerable client tools/extensions.
-
-
+Evidence Status:
+The available evidence is sufficient to answer the question regarding recent PostgreSQL security vulnerabilities, affected versions, and recommended patches, and it relied exclusively on external web sources.
 
 STATUS: PASS
 
@@ -238,45 +239,53 @@ TEST: JWT security update
 Question:
 Have recent releases of popular Python JWT libraries introduced security fixes or changes to token validation behavior that could affect production authentication services?
 
-
-
 Scope:
 in_scope
-
-
 KB Evidence:
 insufficient
-
-
 Web Evidence:
 sufficient
-
-
 Retry Count:
 1
-
-
 Rewritten Query:
-Python JWT libraries recent releases security fixes token validation behavior breaking changes production authentication services
+Python JWT libraries security fixes token validation behavior changes breaking authentication production
 
+SELECTED PATH:
+web
 
+EVIDENCE SOURCES:
+['private_kb', 'web']
 
 Citations:
-
-
+- {'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\incidents\\01_authentication_401_after_deployment.md', 'type': 'private_kb'}
+- {'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\architecture\\03_authentication_architecture.md', 'type': 'private_kb'}
+- {'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\policies\\07_security_and_secret_handling_policy.md', 'type': 'private_kb'}
+- {'source': 'https://orbisappsec.com/blog/how-authentication-bypass-happens-in-pyjwt-and-how-to-fix-it', 'title': 'CVE-2026-48526: PyJWT Authentication Bypass | Orbis AppSec', 'type': 'web'}
+- {'source': 'https://www.sentinelone.com/vulnerability-database/cve-2026-32597', 'title': 'CVE-2026-32597 - CVE-2026-32597: PyJWT Information Disclosure Vulnerability', 'type': 'web'}
+- {'source': 'https://nvd.nist.gov/vuln/detail/CVE-2026-102265', 'title': 'NVD-CVE-2026-102265', 'type': 'web'}
+- {'source': 'https://access.redhat.com/security/cve/cve-2026-32597', 'title': 'CVE-2026-32597 - Red Hat Customer Portal', 'type': 'web'}
+- {'source': 'https://www.ox.security/ox-radar/cve/CVE-2026-102275', 'title': 'CVE-2026-102275: pyjwt: PyJWT: Token verification bypass via mismatched OKP key compone | OX.Radar', 'type': 'web'}
 
 Answer:
-Based on the provided evidence, recent updates and security advisories regarding the Python JWT library (`PyJWT`) have introduced security fixes and changes related to token validation behavior:
+Assessment:
+Recent releases of the popular Python JWT library, PyJWT, have introduced significant security fixes and changes to token validation behavior. Specifically, versions released up to 2.15.0 address vulnerabilities involving cryptographic signature verification logic bypasses, failure to validate the `crit` (Critical) Header Parameter per RFC 7515 §4.1.11, unhandled `RecursionError` exceptions from malformed nested headers leading to HTTP 500 errors, and OKP private-JWK component verification issues that could permit verification bypasses.
 
-* **Evidence of Security Fixes and Vulnerabilities:**
-  * **CVE-2026-102265 / PyJWT versions 2.13.0 to 2.14.0:** A vulnerability existed where parsing deeply nested token headers caught `ValueError` but not `RecursionError`. This allowed an unauthenticated malformed token to cause a request-level failure and an HTTP 500 status code. This was fixed in version **2.14.0**.
-  * **CVE-2026-102266 / CVE-2026-48526:** Flaws were found where the library failed to properly enforce key-length validation or failed to validate the use of JSON Web Keys (JWK) in HMAC algorithms alongside asymmetric algorithms. This allowed attackers to forge tokens (e.g., by using an empty key or an issuer's public key as an HMAC secret) to bypass authentication or gain unauthorized access. 
-  * **Additional PyJWT parsing issues:** PyJWT versions 2.13.0 through 2.14.0 were affected by issues where raw-JWK detectors did not normalize accepted Unicode byte-order marks before checking for JSON in mixed-algorithm verification paths, allowing public JWKs to bypass asymmetric-key detection. Fixes for subsequent related vulnerabilities (such as CVE-2026-102275) span package versions like `2.15.0-1` and `2.15.1-1` depending on the distribution.
+Evidence:
+- External Web Evidence (Orbis AppSec): PyJWT 2.13.0 fixes a vulnerability in version 2.12.1 regarding cryptographic signature verification logic, ensuring forged tokens are properly rejected and signature verification cannot be bypassed.
+- External Web Evidence (SentinelOne / Red Hat): Versions prior to PyJWT 2.12.0 fail to properly validate the `crit` (Critical) Header Parameter (RFC 7515 §4.1.11), incorrectly accepting tokens with unrecognized critical header arrays. Upgrading to 2.12.0 or later addresses this.
+- External Web Evidence (NVD): CVE-2026-102265 notes that PyJWT versions from 2.13.0 until 2.14.0 are affected by an unhandled `RecursionError` during deep nested header loading (`json.loads`), causing request-level failures and HTTP 500 responses, fixed in 2.14.0.
+- External Web Evidence (OX.Radar): CVE-2026-102275 notes that PyJWT versions from 2.1.0 until 2.15.0 have an OKP private-JWK import path vulnerability where public and private components (`d` and `x`) are not compared, fixed in 2.15.0.
+- Internal Knowledge Base: While not detailing PyJWT specifically, internal runbooks note that token verification failures and authentication mismatches can occur following configurations or deployments, and related incident procedures emphasize inspecting JWT signing/verification configuration.
 
-* **Inference:** 
-  * Because these vulnerabilities directly involve token validation, parsing, error handling (such as unhandled `RecursionError` resulting in HTTP 500s), and cryptographic key enforcement (such as HMAC vs. asymmetric algorithm conf usions), utilizing affected versions of Python JWT libraries could directly impact production authentication services by causing unexpected request failures or security bypasses.
+Recommended Actions:
+- Audit applications using PyJWT to identify affected deployments (External web evidence).
+- Upgrade PyJWT to version 2.15.0 or later to incorporate fixes for signature verification, critical header validation, recursion handling, and OKP key component matching (External web evidence).
+- Implement additional validation logic as a defense-in-depth measure to reject tokens with unrecognized `crit` header values (External web evidence).
+- Review authentication logs for suspicious token activity or exploitation attempts (External web evidence).
+- (Inference) Ensure that any configuration or library version upgrades are tested against both token issuance and verification paths prior to production rollout, aligning with internal knowledge base deployment lessons.
 
-
+Evidence Status:
+The available evidence is sufficient to answer the question, and the answer relied on both the internal knowledge base and external web sources.
 
 STATUS: PASS
 
@@ -287,54 +296,49 @@ TEST: Nginx release changes
 Question:
 What are the latest Nginx stable release changes and known compatibility issues that should be considered before upgrading a production reverse proxy?
 
-
-
 Scope:
 in_scope
-
-
 KB Evidence:
 insufficient
-
-
 Web Evidence:
 sufficient
-
-
 Retry Count:
 1
-
-
 Rewritten Query:
-Nginx stable release changelog upgrade changes production reverse proxy known compatibility issues
+Nginx stable release changelog compatibility issues production reverse proxy upgrade
 
+SELECTED PATH:
+web
 
+EVIDENCE SOURCES:
+['private_kb', 'web']
 
 Citations:
-
-
+- {'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\runbooks\\09_deployment_and_configuration_incident_runbook.md', 'type': 'private_kb'}
+- {'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\apis\\10_api_versioning_and_change_policy.md', 'type': 'private_kb'}
+- {'source': 'C:\\Programming\\GIT\\agentic-incident-intelligence\\data\\sample_kb\\index\\06_evidence_trace_and_final_kb_validation.md', 'type': 'private_kb'}
+- {'source': 'https://safeguard.sh/resources/blog/nginx-release-history-mainline-and-stable-branches-tls-and-http-3-support-and-the-security-advisory-process', 'title': 'nginx Release History: Mainline, Stable, TLS, HTTP/3 and Advisories | Safeguard Blog', 'type': 'web'}
+- {'source': 'https://community.nginx.org/t/nginx-open-source-core-1-28-0-released-2025-04-23/4189', 'title': 'NGINX Open Source core 1.28.0 released 2025-04-23 - Announcements - NGINX Community Forum', 'type': 'web'}
+- {'source': 'https://www.change8.dev/package/nginx', 'title': 'NGINX Changelog - Change8', 'type': 'web'}
+- {'source': 'https://docs.nginx.com/nginx/releases', 'title': 'Releases | NGINX Documentation', 'type': 'web'}
+- {'source': 'https://cyberinsider.co.uk/nginx-fixes-major-web-server-vulnerabilities', 'title': 'NGINX fixes major web server vulnerabilities > Cyber Insider', 'type': 'web'}
 
 Answer:
-Based on the provided evidence, here are the details regarding Nginx stable release changes and compatibility considerations:
+Assessment:
+Based on the provided external web evidence, upgrading an Nginx reverse proxy involves considering changes in recent stable and mainline releases, such as version 1.30.0 introducing features like Early Hints, Encrypted Client Hello (ECH), and sticky sessions. Mainline changes that may affect fragile backends (which can appear in upgrades) include changing the default proxy HTTP version to HTTP/1.1 with keep-alive (introduced in 1.29.7) and rejecting HTTP/2 and HTTP/3 requests carrying hop-by-hop headers (introduced in 1.31.0). Additionally, running Nginx on Windows in a production environment is noted in community evidence as experimental, with no guarantees of correct work under load and potential performance and compatibility issues. Furthermore, security updates (such as stable version 1.30.7 released on 18 November 2026) address vulnerabilities across HTTP/2, HTTP/3, DNS resolution, and proxy processing.
 
-### Evidence: Nginx Stable Release and Version Information
-* **Stable Release Version:** According to the external web sources, Nginx Open Source **1.30.7** is identified as a stable fixed release (containing fixes for security issues mentioned in vendor advisories), and **1.30.0** is noted as a stable branch release that introduced features such as Early Hints, HTTP/2 to backend, ECH (Encrypted Client Hello), and sticky sessions. 
-* **Upgrade Path from Stable to Stable:** When upgrading between stable versions (such as from 1.28 to 1.30), the release notes and changes in the intervening mainline versions (such as the 1.29.x and 1.31.x series) should be reviewed. 
+Evidence:
+- External web evidence (Safeguard Blog): Mainline version 1.29.7 changed the default proxy HTTP version to HTTP/1.1 with keep-alive, which fragile backends will notice. Mainline version 1.31.0 started rejecting HTTP/2 and HTTP/3 requests carrying hop-by-hop headers.
+- External web evidence (NGINX Community Forum): Nginx on Windows is described as experimental and aimed at hobbyists, with no guarantee of working correctly under load in a production environment, posing potential performance and compatibility issues.
+- External web evidence (Change8): Nginx version 1.30.0 stable release brings features like Early Hints, ECH, and sticky sessions, alongside bug fixes. Version 1.30.1 patches critical security vulnerabilities.
+- External web evidence (Cyber Insider): Nginx stable version 1.30.7 addresses ten vulnerabilities affecting HTTP/2, HTTP/3, DNS resolution, and proxy processing, requiring coordination and configuration testing by operational teams.
 
-### Evidence: Compatibility Issues and Changes to Consider
-Changes introduced in the mainline branches that roll into stable or subsequent upgrades—which can impact fragile clients or backends—include:
-* **Proxy HTTP Version:** The default proxy HTTP version changed to HTTP/1.1 with keep-alive (noted in 1.29.7 / mainline updates), which fragile backends will notice.
-* **Hop-by-Hop Headers:** Requests carrying hop-by-hop headers (such as `Connection` and `Transfer-Encoding`) in HTTP/2 and HTTP/3 are rejected (introduced in 1.31.0).
-* **TLS and Other Features:** TLSv1.3 certificate compression is off by default (1.29.1).
-* **Platform Limitations:** NGINX is not supported on Windows for production environments; running it there lacks performance and compatibility guarantees under load and is aimed at experimental/hobbyist use.
+Recommended Actions:
+- Review configuration compatibility and test updates with operational teams before deployment.
+- Check downstream services and backends for compatibility with HTTP/1.1 with keep-alive and the handling of hop-by-hop headers.
 
-### Inference vs. Evidence
-* **Evidence:** Explicit statements from release history and documentation regarding Nginx versions 1.30.0, 1.30.7, default proxy HTTP/1.1 changes, rejection of hop-by-hop headers, and Windows support warnings.
-* **Inference:** The user is asking what to consider before upgrading a production reverse proxy; applying the listed version changes and compatibility warnings (like HTTP/1.1 keep-alive behavior and header rejections) directly addresses potential breakages for upstream/downstream services as outlined in the general incident runbook principles of checking downstream compatibility and identifying changes.
-
-*If the user's specific infrastructure utilizes custom upstream configurations not mentioned in these documents, the available evidence is insufficient to cover those custom edge cases.*
-
-
+Evidence Status:
+The available evidence is sufficient to answer the question regarding Nginx release changes and compatibility considerations based entirely on the provided external web sources. No internal knowledge base sources were used for this answer.
 
 STATUS: PASS
 
@@ -345,37 +349,37 @@ TEST: General knowledge
 Question:
 What is the capital of France?
 
-
-
 Scope:
 out_of_scope
-
-
 KB Evidence:
-
-
 
 Web Evidence:
 
-
-
 Retry Count:
 0
-
-
 Rewritten Query:
 
 
+SELECTED PATH:
+out_of_scope
 
+EVIDENCE SOURCES:
+[]
 
 Citations:
 
-
-
 Answer:
-This question is outside the scope of the incident investigation system. The system is designed for software, application, API, database, infrastructure, deployment, and production incident investigation.
+Assessment:
+This question is outside the scope of the incident investigation system.
 
+Evidence:
+The system is designed for software, application, API, database, infrastructure, deployment, monitoring, reliability, and production incident investigation.
 
+Recommended Actions:
+Please provide a software or infrastructure incident that requires investigation.
+
+Evidence Status:
+No incident investigation was performed.
 
 STATUS: PASS
 
@@ -386,37 +390,37 @@ TEST: Unrelated personal computer question
 Question:
 Why is my personal computer running slowly?
 
-
-
 Scope:
 out_of_scope
-
-
 KB Evidence:
-
-
 
 Web Evidence:
 
-
-
 Retry Count:
 0
-
-
 Rewritten Query:
 
 
+SELECTED PATH:
+out_of_scope
 
+EVIDENCE SOURCES:
+[]
 
 Citations:
 
-
-
 Answer:
-This question is outside the scope of the incident investigation system. The system is designed for software, application, API, database, infrastructure, deployment, and production incident investigation.
+Assessment:
+This question is outside the scope of the incident investigation system.
 
+Evidence:
+The system is designed for software, application, API, database, infrastructure, deployment, monitoring, reliability, and production incident investigation.
 
+Recommended Actions:
+Please provide a software or infrastructure incident that requires investigation.
+
+Evidence Status:
+No incident investigation was performed.
 
 STATUS: PASS
 
