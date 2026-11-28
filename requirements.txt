@@ -17,3 +17,4 @@ pypdf
 python-docx
 python-dotenv
 grandalf
+langsmith

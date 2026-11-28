@@ -1,0 +1,431 @@
+
+
+==========================================================================================
+AGENTIC INCIDENT INTELLIGENCE - END-TO-END WORKFLOW TEST
+==========================================================================================
+
+==========================================================================================
+TEST: Known authentication incident
+==========================================================================================
+
+Question:
+Users are getting 401 responses after the latest deployment, but login itself succeeds. What should we investigate?
+
+
+
+Scope:
+in_scope
+
+
+KB Evidence:
+sufficient
+
+
+Web Evidence:
+
+
+
+Retry Count:
+0
+
+
+Rewritten Query:
+
+
+
+
+Citations:
+
+
+
+Answer:
+Based on the provided evidence, here are the steps you should investigate when users experience 401 responses on protected endpoints after a deployment while login succeeds:
+
+### **Evidence-Based Investigation Steps**
+1. **Capture the correlation ID** and review authentication and  gateway logs using it.
+2. **Verify the login response and token issuance** to confirm the token was issued successfully.
+3. **Check whether failures began after a deployment or configuration change.**
+4. **Inspect JWT signing/verification configuration** and compare token signing/verification configuration.
+5. **Compare the token issuer and expected issuer**, as well as check token expiry.
+6. **Check API Gateway authentication handling and forwarding.**
+7. **Inspect the request path:** `Client -> API Gateway -> Authentication/Token Verification -> Protected Service`.
+
+### **Inferences**
+* *Inference:* Because the historical incident and knowledge base document this exact symptom ("login works but protected endpoints return 401 after deployment"), it is highly likely that a mismatch in token verification configuration (such as signing keys or token issuers) was introduced during the latest deployment, causing downstream verification to reject tokens issued by the authentication service.
+
+
+
+STATUS: PASS
+
+==========================================================================================
+TEST: Database connection incident
+==========================================================================================
+
+Question:
+Our order service is returning 503 errors because database connections are timing out. What should we check?
+
+
+
+Scope:
+in_scope
+
+
+KB Evidence:
+sufficient
+
+
+Web Evidence:
+
+
+
+Retry Count:
+0
+
+
+Rewritten Query:
+
+
+
+
+Citations:
+
+
+
+Answer:
+Based on the provided internal knowledge base, for order failures (such as those involving database connectivity or timeouts), you should inspect the following investigation signals:
+
+* Order endpoint response codes
+* Order Service logs
+* Database connectivity/errors
+* Product Catalog response latency
+* Payment Service response/error rate
+* Message broker queue depth
+* Recent deployment/configuration changes
+* Correlation ID across services
+
+**Evidence vs. Inference:**
+* **Evidence:** The internal knowledge base explicitly lists "database connectivity/errors" and "Order Service logs" (among others) under "Investigation Signals" for order failures. 
+* **Inference:** Assuming that a specific database query or  a specific timeout threshold is the exact root cause without checking the aforementioned logs, response codes, and connectivity metrics would be an unsupported inference.
+
+
+
+STATUS: PASS
+
+==========================================================================================
+TEST: Redis latest release
+==========================================================================================
+
+Question:
+We are planning to upgrade our production Redis deployment to the latest stable release. What are the latest breaking changes, compatibility concerns, and security advisories we should review?
+
+
+
+Scope:
+in_scope
+
+
+KB Evidence:
+insufficient
+
+
+Web Evidence:
+sufficient
+
+
+Retry Count:
+1
+
+
+Rewritten Query:
+production Redis deployment upgrade breaking changes compatibility concerns security advisories latest stable release
+
+
+
+Citations:
+
+
+
+Answer:
+Based on the provided evidence, here are the security advisories, compatibility concerns, and breaking changes to review:
+
+### Security Advisories and CVEs
+The external web evidence highlights several recent security advisories and vulnerabilities affecting Redis deployments:
+* **Multiple CVEs (including CVE-2026-23479, CVE-2026-25243, CVE-2026-25588, CVE-2026-25589, CVE-2026-23631):** Addressed in Redis OSS or CE lines. Note that open-source reporting indicates **CVE-2026-25243** is being exploited in the wild.
+* **CVE-2026-72568:** An Out-of-Bounds Read DoS Vulnerability affecting Redis through version 8.8.1 and Redis Cluster deployments exposing the Cluster Bus port.
+* **Specific Build Warnings:** The May 5, 2026 builds (such as 6.2.22, 7.2.14, 7.4.9, 8.2.6, 8.4.3, and 8.6.3) are superseded because two of them (6.2.22 and 7.4.9) have published authenticated Remote Code Execution (RCE) proofs of concept against them. The recommended current fixed core versions to upgrade to (depending on your major line) are **6.2.23, 7.2.15, 7.4.10, 8.2.8, 8.4.5, 8.6.5, or 8.8.1**.
+
+### Compatibility Concerns and Breaking Changes
+* **Database and Module Upgrades:** 
+  * Before upgrading databases from Redis 6.0 to Redis 7.2 (for Redis Software 7.2.4 and 7.4.x clusters), you must review a list of Redis 7.2 breaking changes and update any applications connecting to the database to handle them.
+  * The **RedisGraph module** has reached End-of-Life (EOL), is completely unavailable in RHEL 9, and will block upgrades to RHEL 9 if present in a Redis Software cluster (even if unused).
+* **Upgrade Paths:** 
+  * Redis Software versions 6.2.4 and 6.2.8 do not support direct upgrades beyond version 7.4.x; intermediate upgrades are required (using versions such as 6.2.10, 6.2.12, and 6.2.18).
+
+---
+*Distinction note: The security advisories, CVE details, and version upgrade paths are derived strictly from the external web sources, while the internal knowledge base details deployment validation and incident runbooks (though none explicitly outline the specific upgrade breaking changes beyond what is provided in the external software release notes).*
+
+
+
+STATUS: PASS
+
+==========================================================================================
+TEST: PostgreSQL security
+==========================================================================================
+
+Question:
+Are there any recently disclosed PostgreSQL security vulnerabilities that could affect production deployments? What versions are affected and what patches are recommended?
+
+
+
+Scope:
+in_scope
+
+
+KB Evidence:
+insufficient
+
+
+Web Evidence:
+sufficient
+
+
+Retry Count:
+1
+
+
+Rewritten Query:
+PostgreSQL security vulnerabilitiesCVE advisories production impact affected versions patch recommendations
+
+
+
+Citations:
+
+
+
+Answer:
+Based on the provided external web evidence, there are recently disclosed PostgreSQL security vulnerabilities that could affect production deployments.
+
+### Evidence of Vulnerabilities
+* **Headline Flaw:** **CVE-2026-6460**, a type-confusion vulnerability scored as High (CVSS 3.1 8.8), which allows an object creator to execute arbitrary code as the operating system user running the database. 
+* **Scope:** A total of **52 security vulnerabilities** (along with over 140 bugs) were fixed in the November 2026 updates. Other high-severity flaws (also rated CVSS 8.8) involve areas such as PL/Perl, PL/Tcl, dblink, logical replication, text search functions, foreign data wrappers, and client tools like `pg_dump`, `pg_restore`, `reindexdb`, and `vacuumdb`.
+
+### Affected Versions
+* **Vulnerable Versions:** PostgreSQL versions prior to **18.7, 17.12, 16.16, 15.20, and 14.25**.
+* **End-of-Life Status:** PostgreSQL 14 reached end-of-life with the November 12, 2026 release (version 14.25 being its final upstream release). Versions 13 and older are vulnerable and have received no upstream fixes.
+
+### Recommended Patches and Actions
+* **Update / Patch to:**
+  * PostgreSQL **18.7**
+  * PostgreSQL **17.12**
+  * PostgreSQL **16.16**
+  * PostgreSQL **15.20**
+  * PostgreSQL **14.25**
+* **End-of-Life Actions:** For PostgreSQL 14, update to version 14.25 now and plan an upgrade to a supported major version. For version 13 and older (which lack official fixes), upgrade to a supported version or restrict access to trusted administrators. Client tools (such as those running backups/restores like `pg_dump` and `pg_restore`) also need to be updated on every machine where they run.
+
+---
+
+### Inferences
+* *Inference:* Given that PostgreSQL is listed as a dependency in the internal knowledge base for core application services (such as the Authentication Service, User Service, Product Catalog Service, Order Service, and Payment Service), any unpatched production deployment running a vulnerable PostgreSQL version could potentially expose these services or the underlying host operating system to arbitrary code execution risks if an attacker has object-creation permissions or interacts  with vulnerable client tools/extensions.
+
+
+
+STATUS: PASS
+
+==========================================================================================
+TEST: JWT security update
+==========================================================================================
+
+Question:
+Have recent releases of popular Python JWT libraries introduced security fixes or changes to token validation behavior that could affect production authentication services?
+
+
+
+Scope:
+in_scope
+
+
+KB Evidence:
+insufficient
+
+
+Web Evidence:
+sufficient
+
+
+Retry Count:
+1
+
+
+Rewritten Query:
+Python JWT libraries recent releases security fixes token validation behavior breaking changes production authentication services
+
+
+
+Citations:
+
+
+
+Answer:
+Based on the provided evidence, recent updates and security advisories regarding the Python JWT library (`PyJWT`) have introduced security fixes and changes related to token validation behavior:
+
+* **Evidence of Security Fixes and Vulnerabilities:**
+  * **CVE-2026-102265 / PyJWT versions 2.13.0 to 2.14.0:** A vulnerability existed where parsing deeply nested token headers caught `ValueError` but not `RecursionError`. This allowed an unauthenticated malformed token to cause a request-level failure and an HTTP 500 status code. This was fixed in version **2.14.0**.
+  * **CVE-2026-102266 / CVE-2026-48526:** Flaws were found where the library failed to properly enforce key-length validation or failed to validate the use of JSON Web Keys (JWK) in HMAC algorithms alongside asymmetric algorithms. This allowed attackers to forge tokens (e.g., by using an empty key or an issuer's public key as an HMAC secret) to bypass authentication or gain unauthorized access. 
+  * **Additional PyJWT parsing issues:** PyJWT versions 2.13.0 through 2.14.0 were affected by issues where raw-JWK detectors did not normalize accepted Unicode byte-order marks before checking for JSON in mixed-algorithm verification paths, allowing public JWKs to bypass asymmetric-key detection. Fixes for subsequent related vulnerabilities (such as CVE-2026-102275) span package versions like `2.15.0-1` and `2.15.1-1` depending on the distribution.
+
+* **Inference:** 
+  * Because these vulnerabilities directly involve token validation, parsing, error handling (such as unhandled `RecursionError` resulting in HTTP 500s), and cryptographic key enforcement (such as HMAC vs. asymmetric algorithm conf usions), utilizing affected versions of Python JWT libraries could directly impact production authentication services by causing unexpected request failures or security bypasses.
+
+
+
+STATUS: PASS
+
+==========================================================================================
+TEST: Nginx release changes
+==========================================================================================
+
+Question:
+What are the latest Nginx stable release changes and known compatibility issues that should be considered before upgrading a production reverse proxy?
+
+
+
+Scope:
+in_scope
+
+
+KB Evidence:
+insufficient
+
+
+Web Evidence:
+sufficient
+
+
+Retry Count:
+1
+
+
+Rewritten Query:
+Nginx stable release changelog upgrade changes production reverse proxy known compatibility issues
+
+
+
+Citations:
+
+
+
+Answer:
+Based on the provided evidence, here are the details regarding Nginx stable release changes and compatibility considerations:
+
+### Evidence: Nginx Stable Release and Version Information
+* **Stable Release Version:** According to the external web sources, Nginx Open Source **1.30.7** is identified as a stable fixed release (containing fixes for security issues mentioned in vendor advisories), and **1.30.0** is noted as a stable branch release that introduced features such as Early Hints, HTTP/2 to backend, ECH (Encrypted Client Hello), and sticky sessions. 
+* **Upgrade Path from Stable to Stable:** When upgrading between stable versions (such as from 1.28 to 1.30), the release notes and changes in the intervening mainline versions (such as the 1.29.x and 1.31.x series) should be reviewed. 
+
+### Evidence: Compatibility Issues and Changes to Consider
+Changes introduced in the mainline branches that roll into stable or subsequent upgrades—which can impact fragile clients or backends—include:
+* **Proxy HTTP Version:** The default proxy HTTP version changed to HTTP/1.1 with keep-alive (noted in 1.29.7 / mainline updates), which fragile backends will notice.
+* **Hop-by-Hop Headers:** Requests carrying hop-by-hop headers (such as `Connection` and `Transfer-Encoding`) in HTTP/2 and HTTP/3 are rejected (introduced in 1.31.0).
+* **TLS and Other Features:** TLSv1.3 certificate compression is off by default (1.29.1).
+* **Platform Limitations:** NGINX is not supported on Windows for production environments; running it there lacks performance and compatibility guarantees under load and is aimed at experimental/hobbyist use.
+
+### Inference vs. Evidence
+* **Evidence:** Explicit statements from release history and documentation regarding Nginx versions 1.30.0, 1.30.7, default proxy HTTP/1.1 changes, rejection of hop-by-hop headers, and Windows support warnings.
+* **Inference:** The user is asking what to consider before upgrading a production reverse proxy; applying the listed version changes and compatibility warnings (like HTTP/1.1 keep-alive behavior and header rejections) directly addresses potential breakages for upstream/downstream services as outlined in the general incident runbook principles of checking downstream compatibility and identifying changes.
+
+*If the user's specific infrastructure utilizes custom upstream configurations not mentioned in these documents, the available evidence is insufficient to cover those custom edge cases.*
+
+
+
+STATUS: PASS
+
+==========================================================================================
+TEST: General knowledge
+==========================================================================================
+
+Question:
+What is the capital of France?
+
+
+
+Scope:
+out_of_scope
+
+
+KB Evidence:
+
+
+
+Web Evidence:
+
+
+
+Retry Count:
+0
+
+
+Rewritten Query:
+
+
+
+
+Citations:
+
+
+
+Answer:
+This question is outside the scope of the incident investigation system. The system is designed for software, application, API, database, infrastructure, deployment, and production incident investigation.
+
+
+
+STATUS: PASS
+
+==========================================================================================
+TEST: Unrelated personal computer question
+==========================================================================================
+
+Question:
+Why is my personal computer running slowly?
+
+
+
+Scope:
+out_of_scope
+
+
+KB Evidence:
+
+
+
+Web Evidence:
+
+
+
+Retry Count:
+0
+
+
+Rewritten Query:
+
+
+
+
+Citations:
+
+
+
+Answer:
+This question is outside the scope of the incident investigation system. The system is designed for software, application, API, database, infrastructure, deployment, and production incident investigation.
+
+
+
+STATUS: PASS
+
+
+==========================================================================================
+TEST SUMMARY
+==========================================================================================
+Total tests : 8
+Passed      : 8
+Failed      : 0
+
+ALL END-TO-END TESTS PASSED

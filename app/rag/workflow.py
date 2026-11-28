@@ -2,6 +2,7 @@ from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_tavily import TavilySearch
 from langgraph.graph import StateGraph, START, END
+from langsmith import traceable
 from app.rag.state import AgentState
 from app.core.config import get_settings
 from app.rag.vectorstore import get_retriever
@@ -658,6 +659,7 @@ def build_graph():
 graph = build_graph()
 
 
+@traceable(name="incident_investigation")
 def ask(question: str):
     initial_state = {
         "question": question,
