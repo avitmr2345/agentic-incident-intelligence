@@ -31,6 +31,7 @@ class Settings(BaseSettings):
     max_retries: int = 1
 
     admin_api_key: str = "admin-password"
+    upload_dir: str = str(BASE_DIR / "uploads")
 
     # Application data
     knowledge_base_dir: str = str(BASE_DIR / "data" / "sample_kb")
