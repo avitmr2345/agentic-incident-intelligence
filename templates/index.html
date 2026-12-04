@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Incident Intelligence</title>
+
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+
+<body>
+
+    <main class="container">
+
+        <header>
+            <h1>Agentic Incident Intelligence</h1>
+            <p>
+                Investigate technical incidents using internal
+                knowledge and external evidence.
+            </p>
+        </header>
+
+
+        <!-- Investigation -->
+
+        <section class="card">
+
+            <h2>Investigate Incident</h2>
+
+            <textarea id="question" placeholder="Describe the incident or technical problem..." rows="5"></textarea>
+
+            <button id="investigateButton">
+                Investigate
+            </button>
+
+            <div id="investigationStatus"></div>
+
+        </section>
+
+
+        <!-- Result -->
+
+        <section id="resultSection" class="card hidden">
+
+            <h2>Investigation Result</h2>
+
+            <div class="result-block">
+                <h3>Answer</h3>
+                <div id="answer"></div>
+            </div>
+
+            <div class="result-block">
+                <h3>Investigation Path</h3>
+                <div id="selectedPath"></div>
+            </div>
+
+            <div class="result-block">
+                <h3>Evidence Sources</h3>
+                <div id="evidenceSources"></div>
+            </div>
+
+            <div class="result-block">
+                <h3>Sources</h3>
+                <div id="citations"></div>
+            </div>
+
+        </section>
+
+
+        <!-- Document ingestion -->
+
+        <section class="card">
+
+            <h2>Knowledge Base Ingestion</h2>
+
+            <p>
+                Upload an engineering document to add it to
+                the private knowledge base.
+            </p>
+
+            <input type="file" id="documentFile" accept=".pdf,.txt,.md,.docx">
+
+            <input type="password" id="adminKey" placeholder="Admin API key">
+
+            <button id="uploadButton">
+                Upload Document
+            </button>
+
+            <div id="uploadStatus"></div>
+
+        </section>
+
+    </main>
+
+    <script src="/static/js/app.js"></script>
+
+</body>
+
+</html>
